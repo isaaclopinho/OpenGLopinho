@@ -66,7 +66,22 @@ private:
 
 	void LoadAnimations();
 
-#define NUM_BONES_PER_INDEX 4 
+	// Scene nodes flattened once, parents before children, so a pose is one
+	// pass over a vector (no tree walk, no lookups by name per frame)
+	struct SkeletonNode {
+		int parent;               // index in skeleton, -1 for the root
+		int bone;                 // index in mBoneInfo, -1 if the node is not a bone
+		glm::mat4 bindTransform;  // the node's own transform (used when not animated)
+		std::string name;
+	};
+	std::vector<SkeletonNode> skeleton;
+	void BuildSkeleton();
+	// For each skeleton node, the animation channel that drives it (or nullptr)
+	std::vector<const aiNodeAnim*> ChannelsPerNode(const aiAnimation* animation) const;
+	void ComputeBoneTransforms(const aiAnimation* animation, const std::vector<const aiNodeAnim*>& channels,
+		float timeInSeconds, std::vector<glm::mat4>& transforms, std::vector<glm::mat4>& globals);
+
+#define NUM_BONES_PER_INDEX 4
 	struct VertexBoneData {
 		unsigned int IDs[NUM_BONES_PER_INDEX];
 		float weights[NUM_BONES_PER_INDEX];

@@ -12,15 +12,16 @@ public:
 	const int DEPTH_RENDER_BUFFER = 2;
 
 	bool multisample = false;
-	int width, height;
-	GLuint frameBuffer;
+	int width = 0, height = 0;
+	// 0 = not created (glDelete* ignores 0)
+	GLuint frameBuffer = 0;
 
-	GLuint colourTexture;
-	GLuint depthTexture;
-	GLuint depthBuffer;
-	GLuint colourBuffer;
+	GLuint colourTexture = 0;
+	GLuint depthTexture = 0;
+	GLuint depthBuffer = 0;
+	GLuint colourBuffer = 0;
 
-	GLuint depthShadowTexture;
+	GLuint depthShadowTexture = 0;
 
 	Fbo(int width, int height);
 	Fbo(int width, int height, int type);

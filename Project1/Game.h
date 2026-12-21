@@ -36,7 +36,8 @@ public:
 	Game(std::string nome, int w, int h);
 	float GetAspectRatio();
 	~Game();
-	void Run();
+	// startAt: "" (intro video), "menu", "level" or "boss"
+	void Run(const std::string& startAt = "");
 	SDL_GLContext GetContext();
 	void AddState(State* toAdd);
 	State* GetState();

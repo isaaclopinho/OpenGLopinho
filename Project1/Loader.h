@@ -27,6 +27,9 @@ public:
 	static void addInstancedAttribute(int vao, int vbo, int attribute, int dataSize, int instancedDataLength, int offset);
 	static void Clear();
 	static GLuint LoadTexture(std::string file);
+	// Decodes the textures in parallel and uploads them, so that the
+	// LoadTexture calls that follow find them in the cache
+	static void PreloadTextures(const std::vector<std::string>& files);
 	static GLuint LoadCubeMap(std::vector<std::string> filename);
 
 	static RawModel loadToVAO(std::vector<glm::vec2> positions);

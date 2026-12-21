@@ -85,6 +85,7 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 	Uint32 framems = 0;
 	int initfailed = 0;
 	int quit = 0;
+	int skipped = 0;
 	
 	while (!audio || !video) {
 		if (!audio) audio = THEORAPLAY_getAudio(decoder);
@@ -186,8 +187,10 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 						break;
 
 				case SDL_KEYDOWN:
-					if (event.key.keysym.sym == SDLK_ESCAPE)
-						//quit = 1; //DESCOMENTAR PARA PULAR VIDEO COM TECLA ESCAPE
+					// Esc, Space or Enter skip the video
+					if (!event.key.repeat && (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_SPACE
+						|| event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_KP_ENTER))
+						quit = skipped = 1;
 					break;
 				}
 			}
@@ -207,7 +210,9 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 			SDL_Delay(100);
 	}
 
-	if (initfailed)
+	if (skipped)
+		printf("video skipped\n");
+	else if (initfailed)
 		printf("Initialization failed!\n");
 	else if (THEORAPLAY_decodingError(decoder))
 		printf("There was an error decoding this file!\n");
@@ -219,6 +224,13 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 	if (audio) THEORAPLAY_freeAudio(audio);
 	if (decoder) THEORAPLAY_stopDecode(decoder);
 	SDL_CloseAudio();
+	// After a skip, audio packets are still queued: free them (the callback no longer runs)
+	while (audio_queue) {
+		volatile AudioQueue *item = audio_queue;
+		audio_queue = item->next;
+		THEORAPLAY_freeAudio(item->audio);
+		SDL_free((void *)item);
+	}
 	ResetVars();
 
 

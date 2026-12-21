@@ -218,15 +218,8 @@ void AnimatedShader::loadit(float it)
 //}
 
 
-void AnimatedShader::LoadBoneMatrices(std::vector<glm::mat4> matrices) {
-	for (int i = 0; i < 100; i++) {
-		if (i < matrices.size()) {
-			loadMatrix(lgBones[i], matrices[i]);
-		}
-		else {
-			loadMatrix(lgBones[i], glm::mat4(1.f));
-		}
-	}
+void AnimatedShader::LoadBoneMatrices(const std::vector<glm::mat4>& matrices) {
+	loadMatrixArray(lgBones, 100, matrices);
 }
 
 

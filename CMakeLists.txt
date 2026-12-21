@@ -27,12 +27,15 @@ find_path(AL_HEADER_DIR al.h PATH_SUFFIXES AL REQUIRED)
 # --- Game ---
 file(GLOB GAME_SOURCES CONFIGURE_DEPENDS
     ${SRC_DIR}/*.cpp ${SRC_DIR}/*.c ${SRC_DIR}/GameSrc/*.cpp)
+list(REMOVE_ITEM GAME_SOURCES ${SRC_DIR}/stb_image_impl.c)
 add_executable(OpenGLopinho ${GAME_SOURCES})
 
 target_include_directories(OpenGLopinho PRIVATE
     ${SRC_DIR} ${SDL2_HEADER_DIR} ${AL_HEADER_DIR} ${BULLET_INCLUDE_DIRS} ${Stb_INCLUDE_DIR})
 target_compile_definitions(OpenGLopinho PRIVATE
-    GLM_ENABLE_EXPERIMENTAL _CRT_SECURE_NO_WARNINGS NOMINMAX)
+    GLM_ENABLE_EXPERIMENTAL _CRT_SECURE_NO_WARNINGS NOMINMAX
+    # The code expects glm::mat4 m; to be the identity, as in glm before 0.9.9
+    GLM_FORCE_CTOR_INIT)
 
 if(MSVC)
     # /MP: compile the files of the target in parallel (the VS generator
@@ -60,6 +63,17 @@ target_link_libraries(OpenGLopinho PRIVATE
     GLEW::GLEW glm::glm assimp::assimp OpenAL::OpenAL OpenGL::GL
     ${BULLET_LIBRARIES}
     unofficial::theora::theoradec Vorbis::vorbis Ogg::ogg)
+
+# Image decoding (stb_image) optimized even in Debug: unoptimized, loading a level
+# takes several times longer. /O2 cannot be combined with /RTC1, so the runtime checks
+# are dropped for C files (only third-party code: stb_image and theoraplay).
+string(REPLACE "/RTC1" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+add_library(stb_image_impl STATIC ${SRC_DIR}/stb_image_impl.c)
+target_include_directories(stb_image_impl PRIVATE ${Stb_INCLUDE_DIR})
+if(MSVC)
+    target_compile_options(stb_image_impl PRIVATE $<$<CONFIG:Debug>:/O2>)
+endif()
+target_link_libraries(OpenGLopinho PRIVATE stb_image_impl)
 
 # Run from Project1/ so res/ and shaders/ are found
 set_target_properties(OpenGLopinho PROPERTIES

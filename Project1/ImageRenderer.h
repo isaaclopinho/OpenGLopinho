@@ -6,7 +6,7 @@ class ImageRenderer
 {
 public:
 
-	Fbo * fbo;
+	Fbo * fbo = nullptr; // nullptr: render to the screen
 
 	ImageRenderer(int width, int height);
 	void renderQuad();

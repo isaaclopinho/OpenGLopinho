@@ -1,8 +1,10 @@
 #include "Loader.h"
 #include "Debug.h"
-#define STB_IMAGE_IMPLEMENTATION   
-#include <stb_image.h>
+#include <stb_image.h> // implementation in stb_image_impl.c
 #include "Game.h"
+#include <algorithm>
+#include <atomic>
+#include <thread>
 
 
 std::vector<GLuint> Loader::vaos;
@@ -14,11 +16,35 @@ std::unordered_map<std::string, const aiScene *> Loader::scenesMap;
 std::unordered_map<std::string, Mesh*> Loader::modelsMap;
 
 
+// The game treats animation times as seconds (1 tick = 1 s), which is what older
+// assimp gave for Collada. Current assimp gives milliseconds (1000 ticks/s), which
+// made durations 1000x too long (and the precomputed frames 1000x too many).
+// Convert every animation to seconds.
+static void AnimationsToSeconds(const aiScene* scene)
+{
+	for (unsigned int a = 0; a < scene->mNumAnimations; a++) {
+		aiAnimation* anim = scene->mAnimations[a];
+		const double ticksPerSecond = anim->mTicksPerSecond;
+		if (ticksPerSecond == 0.0 || ticksPerSecond == 1.0)
+			continue;
+		for (unsigned int c = 0; c < anim->mNumChannels; c++) {
+			aiNodeAnim* channel = anim->mChannels[c];
+			for (unsigned int k = 0; k < channel->mNumPositionKeys; k++) channel->mPositionKeys[k].mTime /= ticksPerSecond;
+			for (unsigned int k = 0; k < channel->mNumRotationKeys; k++) channel->mRotationKeys[k].mTime /= ticksPerSecond;
+			for (unsigned int k = 0; k < channel->mNumScalingKeys; k++) channel->mScalingKeys[k].mTime /= ticksPerSecond;
+		}
+		anim->mDuration /= ticksPerSecond;
+		anim->mTicksPerSecond = 1.0;
+	}
+}
+
 const aiScene * Loader::LoadScene(std::string filename, unsigned int flags)
 {
 	const aiScene* aux;
 	if (scenesMap.find(filename) == scenesMap.end()) {
 		aux = aiImportFile(filename.c_str(), flags);
+		if (aux)
+			AnimationsToSeconds(aux);
 
 		scenesMap[filename] = aux;
 	}
@@ -133,30 +159,24 @@ void Loader::Clear()
 
 
 
-GLuint Loader::LoadTexture(std::string file)
+// Always RGBA, like DevIL did: RGB gets alpha 1, grayscale fills R, G and B.
+// stb_image's first row is the top of the image (DevIL's IL_ORIGIN_UPPER_LEFT).
+// Thread-safe: only decodes, no OpenGL calls.
+static unsigned char* DecodeImage(const std::string& file, int& width, int& height)
 {
+	int channels = 0;
+	return stbi_load(file.c_str(), &width, &height, &channels, 4);
+}
 
-	if (textureMap.find(file) != textureMap.end()) {
-		return textureMap[file];
-	}
-
+// Uploads decoded RGBA pixels as a mipmapped texture (OpenGL thread only)
+static GLuint CreateTexture(int width, int height, const unsigned char* data)
+{
 	GLuint textureID = 0;
-
-	// Always RGBA, like DevIL did: RGB gets alpha 1, grayscale fills R, G and B.
-	// stb_image's first row is the top of the image (DevIL's IL_ORIGIN_UPPER_LEFT).
-	int width = 0, height = 0, channels = 0;
-	unsigned char* data = stbi_load(file.c_str(), &width, &height, &channels, 4);
-	if (!data) {
-		return 0;
-	}
-
 	glGenTextures(1, &textureID);
 
 	glBindTexture(GL_TEXTURE_2D, textureID);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 	glGenerateMipmap(GL_TEXTURE_2D);
-	stbi_image_free(data);
-
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
@@ -164,9 +184,58 @@ GLuint Loader::LoadTexture(std::string file)
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
 	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS, -0.4F);
+	return textureID;
+}
+
+void Loader::PreloadTextures(const std::vector<std::string>& files)
+{
+	std::vector<std::string> todo;
+	for (const std::string& file : files)
+		if (!textureMap.contains(file) && std::find(todo.begin(), todo.end(), file) == todo.end())
+			todo.push_back(file);
+	if (todo.empty())
+		return;
+
+	struct Decoded { int width = 0, height = 0; unsigned char* data = nullptr; };
+	std::vector<Decoded> decoded(todo.size());
+
+	// PNG decoding is the slow part: run it on all cores
+	std::vector<std::thread> workers;
+	std::atomic<size_t> next{ 0 };
+	const unsigned int threadCount = std::max(1u, std::min<unsigned int>(std::thread::hardware_concurrency(), (unsigned int)todo.size()));
+	for (unsigned int t = 0; t < threadCount; t++)
+		workers.emplace_back([&] {
+			for (size_t i = next++; i < todo.size(); i = next++)
+				decoded[i].data = DecodeImage(todo[i], decoded[i].width, decoded[i].height);
+		});
+	for (std::thread& worker : workers)
+		worker.join();
+
+	for (size_t i = 0; i < todo.size(); i++) {
+		if (!decoded[i].data)
+			continue; // LoadTexture will report it as 0, as before
+		textureMap[todo[i]] = CreateTexture(decoded[i].width, decoded[i].height, decoded[i].data);
+		stbi_image_free(decoded[i].data);
+	}
+}
+
+GLuint Loader::LoadTexture(std::string file)
+{
+
+	if (textureMap.find(file) != textureMap.end()) {
+		return textureMap[file];
+	}
+
+	int width = 0, height = 0;
+	unsigned char* data = DecodeImage(file, width, height);
+	if (!data) {
+		return 0;
+	}
+
+	GLuint textureID = CreateTexture(width, height, data);
+	stbi_image_free(data);
 
 	//textureList.emplace_back(textureID);
-
 	textureMap[file] = textureID;
 
 	return textureID;

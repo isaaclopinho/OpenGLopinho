@@ -37,6 +37,9 @@ protected:
 	void load2DVector(GLint location, glm::vec2 value);
 	void loadBoolean(GLint location, GLboolean value);
 	void loadMatrix(GLint location, glm::mat4 matrix);
+	// Uploads `count` matrices (identity past matrices.size()) to an array uniform
+	// whose element locations are given; one GL call when they are consecutive
+	void loadMatrixArray(const int* locations, int count, const std::vector<glm::mat4>& matrices);
 
 };
 

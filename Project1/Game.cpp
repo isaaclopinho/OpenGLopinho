@@ -58,6 +58,7 @@ Game::Game(std::string title, int width, int height) : dt(0), frameStart(SDL_Get
 	if (GLenum res = glewInit() != GLEW_OK) {
 		//glewGetErrorString(res));		
 	}
+	std::cout << "OpenGL: " << glGetString(GL_VERSION) << " on " << glGetString(GL_RENDERER) << std::endl;
 	glEnable(GL_MULTISAMPLE);
 	//glEnable(GL_FRAMEBUFFER_SRGB);
 	glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
@@ -102,9 +103,15 @@ Game* Game::GetInstance() {
 	return instance;
 }
 
-void Game::Run() {
-	//VideoState2 -> PS
-	states.push(new VideoState2());
+void Game::Run(const std::string& startAt) {
+	if (startAt == "menu")
+		states.push(new MenuState());
+	else if (startAt == "level")
+		states.push(new LevelState());
+	else if (startAt == "boss")
+		states.push(new BossState());
+	else
+		states.push(new VideoState2()); // intro video, then the menu
 
 
 
@@ -115,7 +122,6 @@ void Game::Run() {
 		AudioSystem::Instance().Update(dt);
 		
 		states.top()->Update(dt);
-		
 
 		states.top()->Render();
 

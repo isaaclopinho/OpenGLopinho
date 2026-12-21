@@ -32,6 +32,18 @@ Dependencies are listed in `vcpkg.json` and installed automatically on the first
 3. Run `build\Debug\OpenGLopinho.exe` with `Project1\` as the working directory (it loads `res\` and
    `shaders\` from there). In Visual Studio this is already set as the debugger working directory.
 
+   For playing and testing, prefer the optimized build with debug symbols, which loads levels
+   several times faster: `cmake --build --preset local-relwithdebinfo`, then
+   `build\RelWithDebInfo\OpenGLopinho.exe`.
+
+### Running
+
+- **Esc**, **Space** or **Enter** skip the intro videos.
+- Command-line options start directly at a stage, skipping the videos:
+  `--menu`, `--level` or `--boss` (e.g. `..\build\RelWithDebInfo\OpenGLopinho.exe --level`).
+- On laptops with two GPUs the game asks the driver for the dedicated one; the console prints
+  which GPU OpenGL is using (`OpenGL: ... on <GPU>`).
+
 ## Modernization checks
 
 `.clang-tidy` holds the modernize checks applied to the code. To run them, generate a

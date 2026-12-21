@@ -39,7 +39,8 @@ void ShadowMapEntityRenderer::prepareInstance(Entity * entity)
 	glm::mat4 mvpMatrix = projectionViewMatrix * modelMatrix;
 	shader->loadmvpMatrix(mvpMatrix);
 	shader->LoadBoolAnimated(entity->GetMesh()->animated);
-	shader->LoadBoneMatrices(entity->transforms);
+	if (entity->GetMesh()->animated)
+		shader->LoadBoneMatrices(entity->transforms);
 }
 
 ShadowMapEntityRenderer::ShadowMapEntityRenderer(glm::mat4 projectionViewMatrix) : projectionViewMatrix(projectionViewMatrix)

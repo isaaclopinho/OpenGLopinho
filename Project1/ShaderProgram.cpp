@@ -1,5 +1,6 @@
 #include "ShaderProgram.h"
 #include "Debug.h"
+#include <algorithm>
 
 std::string ShaderProgram::ReadFile(std::string file)
 {
@@ -138,3 +139,20 @@ void ShaderProgram::bindAttribute(GLuint attribute, std::string variableName)
 	glBindAttribLocation(programID, attribute, variableName.data());
 }
 
+
+void ShaderProgram::loadMatrixArray(const int* locations, int count, const std::vector<glm::mat4>& matrices)
+{
+	static std::vector<glm::mat4> padded;
+	padded.assign(matrices.begin(), matrices.begin() + std::min<size_t>(matrices.size(), count));
+	padded.resize(count, glm::mat4(1.f));
+
+	bool consecutive = true;
+	for (int i = 1; i < count && consecutive; i++)
+		consecutive = locations[i] == locations[0] + i;
+	if (consecutive) {
+		glUniformMatrix4fv(locations[0], count, GL_FALSE, glm::value_ptr(padded[0]));
+	} else {
+		for (int i = 0; i < count; i++)
+			glUniformMatrix4fv(locations[i], 1, GL_FALSE, glm::value_ptr(padded[i]));
+	}
+}

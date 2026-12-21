@@ -395,5 +395,6 @@ void Renderer::prepareInstance(Entity * go)
 	glm::mat4 transformationMatrix = Maths::createTransformationMatrix(go->position, go->rotation, go->scale);
 	shader->loadTransformationMatrix(transformationMatrix);
 	shader->LoadBoolAnimated(go->GetMesh()->animated);
-	shader->LoadBoneMatrices(go->transforms);
+	if (go->GetMesh()->animated)
+		shader->LoadBoneMatrices(go->transforms);
 }

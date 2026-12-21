@@ -70,7 +70,7 @@ public:
 	void usingShadow(int us);
 	void loadit(float it);
 
-	void LoadBoneMatrices(std::vector<glm::mat4> matrices);
+	void LoadBoneMatrices(const std::vector<glm::mat4>& matrices);
 	void LoadBoolAnimated(int value);
 			
 	AnimatedShader();

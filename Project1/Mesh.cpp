@@ -1,4 +1,5 @@
 #include "Mesh.h"
+#include <algorithm>
 
 #ifdef __APPLE__
 #define memcpy_s(a,b,c,d) memcpy(a,c,d);
@@ -116,21 +117,24 @@ void Mesh::LoadAnimations()
 
 		animationMap[aux->mName.C_Str()] = aux;
 
-		std::vector<std::vector<glm::mat4>> matrices;
+		if (skeleton.empty())
+			BuildSkeleton();
+		const std::vector<const aiNodeAnim*> channels = ChannelsPerNode(aux);
+		std::vector<glm::mat4> globals;
 
 		float ticksPerSec = FPS;//aux->mTicksPerSecond;
 		int nofFrames = aux->mDuration/(1./ticksPerSec);
 		float timePerFrame = aux->mDuration / nofFrames;
 		float cumulativeTime = 0;
+
+		std::vector<std::vector<glm::mat4>>& matrices = cachedTransformations[aux->mName.C_Str()];
+		matrices.clear();
+		matrices.reserve(nofFrames);
 		for (int j = 0; j < nofFrames; j++, cumulativeTime += timePerFrame) {
 			std::vector<glm::mat4> transforms;
-
-			BoneTransform(cumulativeTime, transforms, aux->mName.C_Str());
-
-			matrices.emplace_back(transforms);
+			ComputeBoneTransforms(aux, channels, cumulativeTime, transforms, globals);
+			matrices.emplace_back(std::move(transforms));
 		}
-
-		cachedTransformations[aux->mName.C_Str()] = matrices;
 	}
 
 	int i = 1;
@@ -290,6 +294,19 @@ bool Mesh::InitMaterials(const aiScene * pScene, const std::string filename)
 
 	bool ret = true;
 
+	// Decode every texture of the model at once (in parallel); the loop below
+	// then gets them from the loader's cache
+	std::vector<std::string> texturePaths;
+	for (unsigned int i = 0; i < pScene->mNumMaterials; i++) {
+		for (aiTextureType type : { aiTextureType_DIFFUSE, aiTextureType_NORMALS, aiTextureType_EMISSIVE, aiTextureType_SPECULAR }) {
+			aiString path;
+			if (pScene->mMaterials[i]->GetTextureCount(type) > 0
+				&& pScene->mMaterials[i]->GetTexture(type, 0, &path, nullptr, nullptr, nullptr, nullptr, nullptr) == AI_SUCCESS)
+				texturePaths.push_back(Dir + "/" + path.data);
+		}
+	}
+	Loader::PreloadTextures(texturePaths);
+
 	for (unsigned int i = 0; i < pScene->mNumMaterials; i++) {
 		const aiMaterial* pMaterial = pScene->mMaterials[i];
 
@@ -406,35 +423,30 @@ void Mesh::LoadBones(unsigned int index, const aiMesh * pMesh, std::vector<Verte
 
 }
 
+// Index i of the key such that keys[i].time <= t < keys[i+1].time, or 0 when t is
+// past the last key (same result as a linear scan, by binary search: keys are sorted)
+template <typename Key>
+static unsigned int FindKey(float animationTime, const Key* keys, unsigned int numKeys)
+{
+	const Key* end = keys + numKeys;
+	const Key* next = std::upper_bound(keys + 1, end, animationTime,
+		[](float t, const Key& key) { return t < (float)key.mTime; });
+	return next == end ? 0 : (unsigned int)(next - keys) - 1;
+}
+
 unsigned int Mesh::FindPosition(float animationTime, const aiNodeAnim * pNodeAnim)
 {
-	for (unsigned int i = 0; i < pNodeAnim->mNumPositionKeys - 1; i++) {
-		if (animationTime < (float)pNodeAnim->mPositionKeys[i + 1].mTime) {
-			//cout<<i<<" "<< pNodeAnim->mPositionKeys[i + 1].mTime <<endl;
-			return i;
-		}
-	}
-	return 0;
+	return FindKey(animationTime, pNodeAnim->mPositionKeys, pNodeAnim->mNumPositionKeys);
 }
 
 unsigned int Mesh::FindRotation(float animationTime, const aiNodeAnim * pNodeAnim)
 {
-	for (unsigned int i = 0; i < pNodeAnim->mNumRotationKeys - 1; i++) {
-		if (animationTime < (float)pNodeAnim->mRotationKeys[i + 1].mTime) {
-			return i;
-		}
-	}
-	return 0;
+	return FindKey(animationTime, pNodeAnim->mRotationKeys, pNodeAnim->mNumRotationKeys);
 }
 
 unsigned int Mesh::FindScaling(float animationTime, const aiNodeAnim * pNodeAnim)
 {
-	for (unsigned int i = 0; i < pNodeAnim->mNumScalingKeys - 1; i++) {
-		if (animationTime < (float)pNodeAnim->mScalingKeys[i + 1].mTime) {
-			return i;
-		}
-	}
-	return 0;
+	return FindKey(animationTime, pNodeAnim->mScalingKeys, pNodeAnim->mNumScalingKeys);
 }
 
 void Mesh::CalcInterpolatedPos(aiVector3D & out, float animationTime, const aiNodeAnim * pNodeAnim)
@@ -552,87 +564,95 @@ void Mesh::ReadNodeHierarchy(float animationTime, const aiNode * pNode, const gl
 	}
 }
 
-void Mesh::BoneTransform(float timeInSeconds, std::vector<glm::mat4>& transforms, std::string animationName)
+void Mesh::BuildSkeleton()
 {
-	if (mpScene->mNumAnimations == 0)
-		return;
+	skeleton.clear();
+	std::queue<std::pair<const aiNode*, int>> pending;   // node, parent index
+	pending.emplace(mpScene->mRootNode, -1);
+	while (!pending.empty()) {
+		auto [node, parent] = pending.front();
+		pending.pop();
 
-	glm::mat4 identity;
+		SkeletonNode entry;
+		entry.parent = parent;
+		entry.name = node->mName.C_Str();
+		auto bone = boneMapping.find(entry.name);
+		entry.bone = bone != boneMapping.end() ? (int)bone->second : -1;
+		entry.bindTransform = Maths::Mat4FromAiMat4(node->mTransformation);
+		skeleton.push_back(std::move(entry));
 
-	aiAnimation* animation = animationMap[animationName];
+		const int index = (int)skeleton.size() - 1;
+		for (unsigned int i = 0; i < node->mNumChildren; i++)
+			pending.emplace(node->mChildren[i], index);
+	}
+}
 
+std::vector<const aiNodeAnim*> Mesh::ChannelsPerNode(const aiAnimation* animation) const
+{
+	std::unordered_map<std::string, const aiNodeAnim*> byName;
+	// first channel wins, as in FindNodeAnim
+	for (unsigned int i = animation->mNumChannels; i-- > 0;)
+		byName[animation->mChannels[i]->mNodeName.C_Str()] = animation->mChannels[i];
+
+	std::vector<const aiNodeAnim*> channels(skeleton.size(), nullptr);
+	for (size_t i = 0; i < skeleton.size(); i++) {
+		auto it = byName.find(skeleton[i].name);
+		if (it != byName.end())
+			channels[i] = it->second;
+	}
+	return channels;
+}
+
+void Mesh::ComputeBoneTransforms(const aiAnimation* animation, const std::vector<const aiNodeAnim*>& channels,
+	float timeInSeconds, std::vector<glm::mat4>& transforms, std::vector<glm::mat4>& globals)
+{
 	float ticksPerSecond = (float)(animation->mTicksPerSecond != 0 ? animation->mTicksPerSecond : 25.f);
 	float timeInTicks = timeInSeconds * ticksPerSecond;
 	float animationTime = fmod(timeInTicks, (float)animation->mDuration);
 
-	std::queue<aiNode*>nodes;
-	std::queue<glm::mat4>matrices;
+	globals.resize(skeleton.size());
+	for (size_t i = 0; i < skeleton.size(); i++) {
+		const SkeletonNode& node = skeleton[i];
+		glm::mat4 nodeTransformation = node.bindTransform;
 
-	nodes.push(mpScene->mRootNode);
-	matrices.push(identity);
-
-	while (!nodes.empty()) {
-		aiNode* pNode = nodes.front();
-		nodes.pop();
-
-		glm::mat4 parentTransform = matrices.front();
-		matrices.pop();
-
-		std::string nodeName(pNode->mName.data);
-		if (mpScene->mNumAnimations == 0) {
-			break;
-		}
-
-		glm::mat4  NodeTransformation = (Maths::Mat4FromAiMat4(pNode->mTransformation));
-
-		const aiNodeAnim* pNodeAnim = FindNodeAnim(animation, nodeName);
-
-		if (pNodeAnim) {
-			// Interpolate scaling and generate scaling transformation matrix
+		if (const aiNodeAnim* pNodeAnim = channels[i]) {
 			aiVector3D scaling;
 			CalcInterpolatedScaling(scaling, animationTime, pNodeAnim);
-			glm::mat4 scalingM;
+			glm::mat4 scalingM = glm::scale(glm::mat4(1.0f), Maths::Vec3FromAiVec3(scaling));
 
-			scalingM = glm::scale(scalingM, Maths::Vec3FromAiVec3(scaling));
-
-			// Interpolate rotation and generate rotation transformation matrix
 			aiQuaternion rotationQ;
 			CalcInterpolatedRot(rotationQ, animationTime, pNodeAnim);
 			glm::mat4 rotationM = glm::toMat4(Maths::QuatFromAiQuat(rotationQ));
 
-			// Interpolate translation and generate translation transformation matrix
 			aiVector3D translation;
 			CalcInterpolatedPos(translation, animationTime, pNodeAnim);
-			glm::mat4 translationM;
+			glm::mat4 translationM = glm::translate(glm::mat4(1.0f), Maths::Vec3FromAiVec3(translation));
 
-			translationM = glm::translate(translationM, Maths::Vec3FromAiVec3(translation));
-
-			// Combine the above transformations
-			NodeTransformation = translationM * rotationM * scalingM;
+			nodeTransformation = translationM * rotationM * scalingM;
 		}
 
-		glm::mat4 GlobalTransformation = parentTransform * NodeTransformation;
+		// parents come first in the skeleton, so their global transform is ready
+		globals[i] = node.parent < 0 ? nodeTransformation : globals[node.parent] * nodeTransformation;
 
-		if (boneMapping.find(nodeName) != boneMapping.end()) {
-			unsigned int boneIndex = boneMapping[nodeName];
-			auto aux = mGlobalInverseTransform * GlobalTransformation * mBoneInfo[boneIndex].boneOffset;
-			mBoneInfo[boneIndex].finalTransform = mGlobalInverseTransform * GlobalTransformation * mBoneInfo[boneIndex].boneOffset;
-		}
-
-		for (unsigned int i = 0; i < pNode->mNumChildren; i++) {
-			nodes.push(pNode->mChildren[i]);
-			matrices.push(GlobalTransformation);
-			//ReadNodeHierarchy(animationTime, pNode->mChildren[i], GlobalTransformation);
-		}
+		if (node.bone >= 0)
+			mBoneInfo[node.bone].finalTransform = mGlobalInverseTransform * globals[i] * mBoneInfo[node.bone].boneOffset;
 	}
-
-	//ReadNodeHierarchy(animationTime, mpScene->mRootNode, identity);
 
 	transforms.resize(mNumofBones);
-
-	for (unsigned int i = 0; i < mNumofBones; i++) {
+	for (unsigned int i = 0; i < mNumofBones; i++)
 		transforms[i] = mBoneInfo[i].finalTransform;
-	}
+}
+
+void Mesh::BoneTransform(float timeInSeconds, std::vector<glm::mat4>& transforms, std::string animationName)
+{
+	if (mpScene->mNumAnimations == 0)
+		return;
+	if (skeleton.empty())
+		BuildSkeleton();
+
+	const aiAnimation* animation = animationMap[animationName];
+	std::vector<glm::mat4> globals;
+	ComputeBoneTransforms(animation, ChannelsPerNode(animation), timeInSeconds, transforms, globals);
 }
 
 void Mesh::GetTransforms(std::string animationName, std::vector<glm::mat4>& result, float currentTime, bool repeat)

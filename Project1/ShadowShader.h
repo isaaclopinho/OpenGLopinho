@@ -15,7 +15,7 @@ public:
 
 	void loadmvpMatrix(glm::mat4 mvpMatrix);
 	void LoadBoolAnimated(int value);
-	void LoadBoneMatrices(std::vector<glm::mat4> matrices);
+	void LoadBoneMatrices(const std::vector<glm::mat4>& matrices);
 	void bindAttributes() override;
 	void getAllUniformLocations() override;
 	ShadowShader();
