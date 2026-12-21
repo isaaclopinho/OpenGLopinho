@@ -30,6 +30,20 @@ public:
 	void Update(float dt);
 	std::vector<glm::mat4> GetTransforms();
 
-	void ChangeAnimation(std::string newAnimation, bool loops);
+	// blendDuration > 0 cross-fades from the current animation over that many seconds
+	void ChangeAnimation(std::string newAnimation, bool loops, float blendDuration = 0.0f);
+
+	float playbackSpeed = 1.0f;     // multiplies dt for the current animation
+	float AnimationDuration() const; // current animation, in seconds (0 if none)
+	float NormalizedTime() const;    // progress through the current animation, 0..1
+	bool AnimationFinished() const;  // a non-looping animation reached its end
+
+private:
+	// cross-fade state
+	std::string previousAnimation;
+	float previousTime = 0, previousSpeed = 1;
+	bool previousLoop = true;
+	float blendElapsed = 0, blendDuration = 0;
+	std::vector<glm::mat4> previousTransforms;
 };
 

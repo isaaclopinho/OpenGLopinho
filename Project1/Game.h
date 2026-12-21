@@ -29,6 +29,9 @@ public:
 	int WIDTH, HEIGHT;
 
 	float constant = 1;
+	// Freezes game time for a moment (impact feedback when an attack connects)
+	void HitStop(float seconds);
+	Uint32 hitStopUntil = 0;
 
 	SDL_Window * window;
 	SDL_Renderer* renderer;

@@ -36,6 +36,16 @@ Dependencies are listed in `vcpkg.json` and installed automatically on the first
    several times faster: `cmake --build --preset local-relwithdebinfo`, then
    `build\RelWithDebInfo\OpenGLopinho.exe`.
 
+### Controls
+
+| Action | Keyboard / mouse | Controller |
+|---|---|---|
+| Move (relative to the camera) | W A S D | Left stick (a little: walk) |
+| Sprint | Shift | LB / left stick click |
+| Jump (hold for a higher jump) | Space | A |
+| Attack (press again to chain the combo) | K, J or left click | X |
+| Turn the camera | Mouse or ← → | Right stick |
+
 ### Running
 
 - **Esc**, **Space** or **Enter** skip the intro videos.

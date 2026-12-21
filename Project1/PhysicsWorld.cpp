@@ -53,7 +53,9 @@ PhysicsWorld::~PhysicsWorld(){
 
 
 void PhysicsWorld::updateWorld(float dt){
-    _world->stepSimulation(dt);
+    // fixed 1/60 s steps, as many as the frame needs: with Bullet's default of one step
+    // per call, the world ran slower than real time whenever a frame took over 16 ms
+    _world->stepSimulation(dt, 8, 1.0f / 60.0f);
     
     // Numero de contatos possiveis
     int num = _world->getDispatcher()->getNumManifolds();
@@ -124,45 +126,17 @@ void PhysicsWorld::updateWorld(float dt){
             }
             
             // se A ou B for player trigger
-            if(physicsBodyA->Is("Trigger")){
-                if (physicsBodyB->Is("Projectile")){
-                    
-                    if (Player::getInstance()->entity.currentAnimation == "AtackDouble"){
-                        physicsBodyB->setVelocity(physicsBodyB->getVelocity()*(-1));
-                        physicsBodyB->type = "Reflect";
-                    }
+            // the player's sword hitbox: a swing in its hit window reflects projectiles
+            // and damages what it touches (each target once per hit window)
+            PhysicsObject* sword = physicsBodyA->Is("Trigger") ? physicsBodyA : (physicsBodyB->Is("Trigger") ? physicsBodyB : nullptr);
+            if (sword) {
+                PhysicsObject* other = (sword == physicsBodyA) ? physicsBodyB : physicsBodyA;
+                if (other->Is("Projectile") && Player::getInstance()->IsAttackActive()) {
+                    other->setVelocity(other->getVelocity() * (-1));
+                    other->type = "Reflect";
                 }
-                if (InputManager::GetInstance().ControllerButtonPress(X360_X) || (InputManager::GetInstance().KeyPress(SDLK_k))){
-                    if (physicsBodyB->Is("Enemy")){
-						Player::getInstance()->atacou = true;
-                        Enemy *e = (Enemy*)bodyB->getUserPointer();
-                        e->RecieveDamage(10);
-                    }
-                    if (physicsBodyB->Is("Boss")){
-                        Boss *e = (Boss*)bodyB->getUserPointer();
-                        e->RecieveDamage(200);
-                    }
-                    
-                }
-            } else if(physicsBodyB->Is("Trigger")){
-                if (physicsBodyA->Is("Projectile")){
-                   
-                    if (Player::getInstance()->entity.currentAnimation == "AtackDouble"){
-                        physicsBodyA->setVelocity(physicsBodyA->getVelocity()*(-1));
-                        physicsBodyA->type = "Reflect";
-                    }
-                }
-                if (InputManager::GetInstance().ControllerButtonPress(X360_X) || (InputManager::GetInstance().KeyPress(SDLK_k))){
-                    if (physicsBodyA->Is("Enemy")){
-                        Enemy *e = (Enemy*)bodyB->getUserPointer();
-                        e->RecieveDamage(10);
-                    }
-                    if (physicsBodyA->Is("Boss")){
-                        Boss *e = (Boss*)bodyA->getUserPointer();
-                        e->RecieveDamage(200);
-                    }
-                    
-                }
+                if (other->Is("Enemy") || other->Is("Boss"))
+                    Player::getInstance()->OnAttackOverlap(other);
             }
             if (physicsBodyA->Is("Projectile")){
                 if (physicsBodyB->Is("Player")){

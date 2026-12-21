@@ -35,20 +35,57 @@ Mesh* Entity::GetMesh()
 void Entity::Update(float dt)
 {
 
-	time += dt;
-    if(mesh->animated)
-        mesh->GetTransforms(currentAnimation, transforms, time, loopAnimation);
-	//anim.Update(dt);
-	//anim.BoneTransforms(transforms);
+	time += dt * playbackSpeed;
+	if (!mesh->animated)
+		return;
 
+	mesh->GetTransforms(currentAnimation, transforms, time, loopAnimation);
+
+	if (blendElapsed < blendDuration) {
+		previousTime += dt * previousSpeed;
+		blendElapsed += dt;
+		mesh->GetTransforms(previousAnimation, previousTransforms, previousTime, previousLoop);
+		const float a = glm::smoothstep(0.0f, 1.0f, blendElapsed / blendDuration);
+		const size_t n = std::min(transforms.size(), previousTransforms.size());
+		for (size_t i = 0; i < n; i++)
+			transforms[i] = previousTransforms[i] * (1.0f - a) + transforms[i] * a;
+	}
+}
+
+float Entity::AnimationDuration() const
+{
+	return mesh->GetAnimationDuration(currentAnimation);
+}
+
+float Entity::NormalizedTime() const
+{
+	const float duration = AnimationDuration();
+	if (duration <= 0)
+		return 0;
+	return loopAnimation ? std::fmod(time, duration) / duration : std::min(time / duration, 1.0f);
+}
+
+bool Entity::AnimationFinished() const
+{
+	return !loopAnimation && time >= AnimationDuration();
 }
 
 std::vector<glm::mat4> Entity::GetTransforms()
 {
 	return transforms;
 }
-void Entity::ChangeAnimation(std::string newAnimation, bool loops)
+void Entity::ChangeAnimation(std::string newAnimation, bool loops, float blendDuration)
 {
+	if (blendDuration > 0 && mesh->animated && !currentAnimation.empty() && currentAnimation != newAnimation) {
+		previousAnimation = currentAnimation;
+		previousTime = time;
+		previousSpeed = playbackSpeed;
+		previousLoop = loopAnimation;
+		blendElapsed = 0;
+		this->blendDuration = blendDuration;
+	} else {
+		this->blendDuration = 0;
+	}
 	loopAnimation = loops;
 	currentAnimation = newAnimation;
 	time = 0;

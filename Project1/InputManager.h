@@ -32,6 +32,7 @@
 #include <SDL.h>
 #endif
 #include <unordered_map>
+#include <cstdlib>
 
 
 class InputManager
@@ -51,7 +52,8 @@ private:
 	int updateCounter;
 	std::unordered_map<int, bool> keyState;
 	std::unordered_map<int, int> keyUpdate;
-	SDL_GameController *controle;
+	SDL_GameController *controle = nullptr; // opened when a controller is connected
+	int mouseDeltaX = 0, mouseDeltaY = 0;    // relative mouse motion this frame
 
 public:
 	
@@ -62,9 +64,7 @@ public:
         	controllerButtonState[x] = false;
         	controllerButtonUpdate[x] = 0;
     	}
-		if (SDL_IsGameController(0)) {
-			controle = SDL_GameControllerOpen(0);
-		}
+
 	}
 
 	~InputManager() = default;
@@ -80,12 +80,26 @@ public:
 		SDL_GetMouseState(&mouseX, &mouseY);
 		quitRequested = false;
 		updateCounter++;
+		mouseDeltaX = mouseDeltaY = 0;
 
 		// SDL_PollEvent retorna 1 se encontrar eventos, zero caso contrário
 		while (SDL_PollEvent(&event)) {
 			// Se o evento for quit, setar a flag para terminação
 			if (event.type == SDL_QUIT) {
 				quitRequested = true;
+			}
+			// (a huge jump is the cursor warp when relative mode turns on, not a real motion)
+			if (event.type == SDL_MOUSEMOTION && std::abs(event.motion.xrel) < 300 && std::abs(event.motion.yrel) < 300) {
+				mouseDeltaX += event.motion.xrel;
+				mouseDeltaY += event.motion.yrel;
+			}
+			if (event.type == SDL_CONTROLLERDEVICEADDED && controle == nullptr) {
+				controle = SDL_GameControllerOpen(event.cdevice.which);
+			}
+			if (event.type == SDL_CONTROLLERDEVICEREMOVED && controle != nullptr
+				&& event.cdevice.which == SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controle))) {
+				SDL_GameControllerClose(controle);
+				controle = nullptr;
 			}
 			if (event.type == SDL_MOUSEBUTTONDOWN) {
 				mouseState[event.button.button] = true;
@@ -140,6 +154,8 @@ public:
 		return mouseState[key];
 	}
 
+	int GetMouseDeltaX() { return mouseDeltaX; }
+	int GetMouseDeltaY() { return mouseDeltaY; }
 	int GetMouseX() {
 		return mouseX;
 	}

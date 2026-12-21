@@ -251,6 +251,7 @@ public:
         ground->type = "Floor";
         phyWorld.addPhysicsObject(ground, COL_FLOOR);
 		player = Player::getInstance();
+		SDL_SetRelativeMouseMode(SDL_TRUE); // the mouse turns the camera
 		player->limitZ = glm::vec2(-700, 720);
 		player->limitX = glm::vec2(-50, 50);
 
@@ -458,7 +459,7 @@ public:
 
 
 		if (InputManager::GetInstance().KeyPress(SDLK_p)) {
-			std::cout << player->entity.position.x <<" " << player->entity.position.y << " " << player->entity.position.z << std::endl;
+			std::cout << player->entity.position.x <<" " << player->entity.position.y << " " << player->entity.position.z << " yaw=" << player->getPlayerRot().z << " cam=" << camera.angleAroundTarget << std::endl;
 		}
 
 //        glm::vec3 newPos = glm::vec3(player->entity.position.x, player->entity.position.y + 10, player->entity.position.z + 7);
@@ -477,13 +478,16 @@ public:
         //attackBoxPlayer->entity->rotation = newRot;
 		//printf("%f, %f, %f\n", player->getPlayerRot().x, player->getPlayerRot().y, player->getPlayerRot().z);
 
-		camera.Update(dt, player->entity.position, player->entity.rotation);
+		// third-person camera; the player moves relative to it
+		camera.UpdateThirdPerson(dt, player->entity.position, player->getPlayerRot().z, player->CameraFollowAmount());
+		player->SetCameraForward(camera.GroundForward());
+		if (player->ConsumeHitConfirm())
+			camera.Shake(0.18f, 0.5f);
         
         if(InputManager::GetInstance().KeyPress(SDLK_h)){
             player->LoseHP(10, btVector3(0,0,0));
         }
 
-		camera.angleAroundTarget = player->entity.rotation.z - 180;
         UpdateHP();
 	};
     

@@ -20,7 +20,7 @@ Game::Game(std::string title, int width, int height) : dt(0), frameStart(SDL_Get
 
 
 	
-	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK) != 0) {
+	if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER) != 0) {
 		//SDL_GetError());
 	}
 
@@ -155,8 +155,15 @@ void Game::Run(const std::string& startAt) {
 
 void Game::CalculateDeltaTime() {
 	dt = (float)(SDL_GetTicks() - frameStart) / 1000;
+	dt = std::min(dt, 0.1f); // a long frame (e.g. a level load) must not become one huge physics step
 	dt *= constant;
+	if (SDL_GetTicks() < hitStopUntil)
+		dt *= 0.05f;
 	frameStart = SDL_GetTicks();
+}
+
+void Game::HitStop(float seconds) {
+	hitStopUntil = std::max(hitStopUntil, SDL_GetTicks() + (Uint32)(seconds * 1000));
 }
 
 float Game::GetDeltaTime() {
