@@ -60,11 +60,7 @@ SkyboxRenderer::SkyboxRenderer(SkyboxShader* shader, glm::mat4 projectionMatrix)
 
 	cube = Loader::LoadToVao(vertices);
 
-	for (int i = 0; i < 36; i++) {
-		// VERTICES[i])
-
-		texture = Loader::LoadCubeMap(nightTextureFiles);
-	}
+	texture = Loader::LoadCubeMap(nightTextureFiles);
 	nextTexture = Loader::LoadCubeMap(dayTextureFiles);
 
 	shader->Start();
@@ -81,6 +77,21 @@ void SkyboxRenderer::Render(Camera camera) {
 	glBindVertexArray(cube.vaoID);
 	glEnableVertexAttribArray(0);
 	BindTextures();
+	GLint depthFunc;
+	glGetIntegerv(GL_DEPTH_FUNC, &depthFunc);
+	glDepthFunc(GL_LEQUAL); // depth 1.0 (the far plane) must pass
+	glDepthMask(GL_FALSE);
+
+	if (fixedSky) {
+		shader->LoadBlend(0);
+		glDrawArrays(GL_TRIANGLES, 0, cube.vertexCount);
+		glDepthMask(GL_TRUE);
+		glDepthFunc(depthFunc);
+		glDisableVertexAttribArray(0);
+		glBindVertexArray(0);
+		shader->Stop();
+		return;
+	}
 
 	time += Game::GetInstance()->GetDeltaTime();
 	float t = time / dayCycleLength;
@@ -96,9 +107,21 @@ void SkyboxRenderer::Render(Camera camera) {
 	}
 
 	glDrawArrays(GL_TRIANGLES, 0, cube.vertexCount);
+	glDepthMask(GL_TRUE);
+	glDepthFunc(depthFunc);
 	glDisableVertexAttribArray(0);
 	glBindVertexArray(0);
 	shader->Stop();
+}
+
+void SkyboxRenderer::SetSky(const std::vector<std::string>& faces) {
+	texture = nextTexture = Loader::LoadCubeMap(faces);
+	fixedSky = true;
+}
+
+void SkyboxRenderer::SetDayNightCycle() {
+	fixedSky = false;
+	time = 0;
 }
 
 void SkyboxRenderer::BindTextures() {

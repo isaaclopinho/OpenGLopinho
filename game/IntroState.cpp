@@ -6,7 +6,7 @@
 
 void IntroState::Update(float dt) {
 	VideoPlayer::Playfile("videos/intro.ogv", Game::GetInstance()->window, Game::GetInstance()->renderer);
-	Game::GetInstance()->AddState(new MainMenuState());
+	Game::GetInstance()->AddState([] { return new MainMenuState(); });
 }
 
 void IntroState::Render() {

@@ -34,7 +34,6 @@ void GLAPIENTRY OnGLDebugMessage(GLenum source, GLenum type, GLuint id, GLenum s
 
 Game::Game(std::string title, int width, int height, bool devMode)
 	: dt(0), width(width), height(height), devMode(devMode) {
-	newState = nullptr;
 	if (instance == nullptr) {
 		instance = this;
 	}
@@ -118,12 +117,11 @@ SDL_GLContext Game::GetContext() {
 	return context;
 }
 
-void Game::AddState(State* toAdd) {
-	if (newState != nullptr) { // already changing state this frame: keep the first request
-		delete toAdd;
+void Game::AddState(std::function<State*()> make) {
+	if (nextState) { // already changing state this frame: keep the first request
 		return;
 	}
-	newState = toAdd;
+	nextState = std::move(make);
 }
 
 State* Game::GetState() {
@@ -135,14 +133,16 @@ Game* Game::GetInstance() {
 }
 
 void Game::ApplyStateChange() {
-	if (newState != nullptr) {
+	if (nextState) {
 		// states only ever move forward (video -> menu -> level -> boss): the old one goes
+		// before the new one is built
+		std::function<State*()> make = std::move(nextState);
+		nextState = nullptr;
 		if (!states.empty()) {
 			delete states.top();
 			states.pop();
 		}
-		states.push(newState);
-		newState = nullptr;
+		states.push(make());
 	} else if (!states.empty() && states.top()->ShouldRemove()) {
 		delete states.top();
 		states.pop();
@@ -180,8 +180,7 @@ void Game::Run(State* first) {
 }
 
 void Game::DeleteStates() {
-	delete newState;
-	newState = nullptr;
+	nextState = nullptr;
 	while (!states.empty()) {
 		delete states.top();
 		states.pop();

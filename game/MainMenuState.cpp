@@ -151,7 +151,7 @@ void MainMenuState::Update(float dt) {
 				contador = frames - 1;
 
 				if (t >= 1) {
-					Game::GetInstance()->AddState(new PrologueState());
+					Game::GetInstance()->AddState([] { return new PrologueState(); });
 					fireSource->Stop();
 					cicadaSource->Stop();
 					forestSource->Stop();

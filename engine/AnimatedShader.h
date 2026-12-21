@@ -31,6 +31,8 @@ private:
 	GLint locationLightSpaceMatrix;
 	GLint locationNormalMatrix;
 	GLint locationReceiveShadows;
+	GLint locationTint;
+	GLint locationFog;
 	GLint locationNumPointLights;
 	GLint locationPointLightRange[NLIGHT];
 
@@ -78,6 +80,8 @@ public:
 	void LoadTransformationMatrix(glm::mat4 matrix);
 	void LoadNormalMatrix(const glm::mat3& matrix);
 	void LoadReceiveShadows(bool receive);
+	void LoadTint(const glm::vec4& tint);
+	void LoadFog(const glm::vec4& fog);
 	void SetPointLightCount(int count);
 	void LoadProjectionMatrix(glm::mat4 matrix);
 	void LoadViewMatrix(Camera camera);

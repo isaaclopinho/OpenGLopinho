@@ -32,8 +32,7 @@ public:
 	bool IsOpen() const { return open; }
 
 private:
-	enum class Option { CONTINUE,
-		BACK_TO_MENU };
+	enum class Option { CONTINUE, BACK_TO_MENU };
 
 	bool open = false;
 	Option option = Option::CONTINUE;

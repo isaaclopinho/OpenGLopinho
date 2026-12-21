@@ -49,7 +49,7 @@ bool PauseMenu::Update() {
 		SDL_SetRelativeMouseMode(SDL_TRUE);
 		in.ResetState(); // the key that closed the menu must not act in the game
 	} else if (confirm && option == Option::BACK_TO_MENU) {
-		Game::GetInstance()->AddState(new MainMenuState());
+		Game::GetInstance()->AddState([] { return new MainMenuState(); });
 	}
 	return true;
 }

@@ -26,3 +26,4 @@ AlignTrailingComments: false
 AlignConsecutiveMacros: false
 AlignAfterOpenBracket: DontAlign
 FixNamespaceComments: true
+AllowShortEnumsOnASingleLine: true

@@ -32,6 +32,8 @@ public:
 	std::vector<Entity*> entities;
 
 	float it = 1.0f;
+	// Distance fog of the lit models: rgb = colour (match the sky's horizon), a = density
+	glm::vec4 fog = glm::vec4(0);
 
 	bool usingShadow;
 	std::vector<Entity*> visibleEntities; // entities that passed the frustum test this frame

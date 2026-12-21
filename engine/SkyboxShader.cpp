@@ -24,9 +24,10 @@ void SkyboxShader::LoadProjectionMatrix(glm::mat4 matrix) {
 void SkyboxShader::LoadViewMatrix(Camera camera) {
 	glm::mat4 viewMatrix = Maths::CreateViewMatrix(camera);
 
-	viewMatrix[0][3] = 0;
-	viewMatrix[1][3] = 0;
-	viewMatrix[2][3] = 0;
+	// rotation only: the sky never gets closer (glm is column-major: translation is column 3)
+	viewMatrix[3][0] = 0;
+	viewMatrix[3][1] = 0;
+	viewMatrix[3][2] = 0;
 
 	rotation += rotationSpeed * Game::GetInstance()->GetDeltaTime();
 	viewMatrix = rotate(viewMatrix, glm::radians(rotation), glm::vec3(0, 1, 0));

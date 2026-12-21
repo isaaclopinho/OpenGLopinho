@@ -20,6 +20,7 @@ void MasterRenderer::Render(SpotLight spotLight, std::vector<PointLight> pointLi
 
 	animatedShader->Start();
 	animatedShader->LoadViewPos(camera.position);
+	animatedShader->LoadFog(fog);
 	animatedShader->MaterialProperties(5);
 	animatedShader->SetDirectionalLightProperties(directionalLight.direction, directionalLight.ambient, directionalLight.diffuse, directionalLight.specular);
 	animatedShader->LightSpace(lightSpaceMatrix);
@@ -90,7 +91,9 @@ void MasterRenderer::Prepare() {
 }
 
 void MasterRenderer::ProcessEntity(Entity* go) {
-	entities.emplace_back(go);
+	if (go->visible) {
+		entities.emplace_back(go);
+	}
 }
 
 void MasterRenderer::CleanUp() {

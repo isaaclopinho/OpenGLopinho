@@ -64,6 +64,8 @@ uniform sampler2DShadow shadowMap; // depth compared in hardware
 uniform mat4 lightSpaceMatrix;
 
 uniform float it;
+uniform vec4 tint; // rgb mixed over the result by a
+uniform vec4 fog; // rgb: colour, a: density (0: no fog)
 
 
 vec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir, vec3 albedo, vec3 specColor);
@@ -91,6 +93,9 @@ void main()
 
 	result += emission;
 	
+	result = mix(result, tint.rgb, tint.a);
+	float fogAmount = 1.0 - exp(-pow(length(viewPos - FragPos) * fog.a, 2.0));
+	result = mix(result, fog.rgb, fogAmount);
 	FragColor = vec4(result,1);
 }
 

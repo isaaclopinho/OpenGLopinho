@@ -1,7 +1,8 @@
 /*
  * Projectile.h
  *
- * The boss' projectile; the player's attack reflects it back at the boss.
+ * The occupiers' energy orbs (spitters, the King). They hurt only the player; a sword
+ * strike sends them back at whoever shot them, and then they hurt the occupiers.
  */
 
 #ifndef GAME_PROJECTILE_H_
@@ -11,16 +12,21 @@
 
 class Projectile : public PhysicsObject {
 public:
-	static constexpr int REFLECTED_DAMAGE = 250;
+	// shooter: where a strike sends it back (may be gone by then)
+	Projectile(btVector3 position, btVector3 velocity, int damage, PhysicsObject* shooter);
 
-	explicit Projectile(Entity* entity);
-
+	void Update(float dt) override;
 	void OnCollision(PhysicsObject* other) override;
 	void Reflect();
-	bool IsReflected() const;
+	bool IsReflected() const { return reflected; }
 
 private:
+	btVector3 velocity;
+	int damage;
+	PhysicsObject* shooter;
 	bool reflected = false;
+	float age = 0;
+	float spin = 0;
 };
 
 #endif /* GAME_PROJECTILE_H_ */

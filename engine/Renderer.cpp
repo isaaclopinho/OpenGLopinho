@@ -161,6 +161,7 @@ void Renderer::PrepareInstance(Entity* go) {
 	// sun their own self-shadowing turned them almost black (the boss level has no ambient light)
 	shader->LoadReceiveShadows(!go->GetMesh()->animated);
 	shader->LoadBoolAnimated(go->GetMesh()->animated);
+	shader->LoadTint(go->tint);
 	if (go->GetMesh()->animated) {
 		shader->LoadBoneMatrices(go->transforms);
 	}

@@ -36,6 +36,9 @@ public:
 	void ChangeAnimation(std::string newAnimation, bool loops, float blendDuration = 0.0f);
 
 	float playbackSpeed = 1.0f; // multiplies dt for the current animation
+	// Mixed over the lit colour: rgb = colour, a = amount (hit flashes, attack warnings)
+	glm::vec4 tint = glm::vec4(0);
+	bool visible = true;
 	float AnimationDuration() const; // current animation, in seconds (0 if none)
 	float NormalizedTime() const; // progress through the current animation, 0..1
 	bool AnimationFinished() const; // a non-looping animation reached its end

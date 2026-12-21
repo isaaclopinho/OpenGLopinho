@@ -38,6 +38,8 @@ void AnimatedShader::GetAllUniformLocations() {
 	locationLightSpaceMatrix = ShaderProgram::GetUniformLocation("lightSpaceMatrix");
 	locationNormalMatrix = ShaderProgram::GetUniformLocation("normalMatrix");
 	locationReceiveShadows = ShaderProgram::GetUniformLocation("receiveShadows");
+	locationTint = ShaderProgram::GetUniformLocation("tint");
+	locationFog = ShaderProgram::GetUniformLocation("fog");
 	locationNumPointLights = ShaderProgram::GetUniformLocation("numPointLights");
 
 	locationViewPos = ShaderProgram::GetUniformLocation("viewPos");
@@ -207,6 +209,14 @@ void AnimatedShader::LoadNormalMatrix(const glm::mat3& matrix) {
 
 void AnimatedShader::LoadReceiveShadows(bool receive) {
 	ShaderProgram::LoadInt(locationReceiveShadows, receive ? 1 : 0);
+}
+
+void AnimatedShader::LoadFog(const glm::vec4& fog) {
+	glUniform4f(locationFog, fog.r, fog.g, fog.b, fog.a);
+}
+
+void AnimatedShader::LoadTint(const glm::vec4& tint) {
+	glUniform4f(locationTint, tint.r, tint.g, tint.b, tint.a);
 }
 
 void AnimatedShader::SetPointLightCount(int count) {

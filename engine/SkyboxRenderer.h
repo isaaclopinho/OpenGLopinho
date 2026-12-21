@@ -26,6 +26,12 @@ public:
 	~SkyboxRenderer();
 	void Render(Camera camera);
 	void BindTextures();
+	// One fixed sky (faces: right, left, top, bottom, back, front)
+	void SetSky(const std::vector<std::string>& faces);
+	void SetDayNightCycle();
+
+private:
+	bool fixedSky = false;
 };
 
 #endif /* SKYBOXRENDERER_H_ */

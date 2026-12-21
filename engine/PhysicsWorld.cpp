@@ -94,3 +94,31 @@ void PhysicsWorld::AddRigidBody(btRigidBody* body) {
 void PhysicsWorld::RemoveRigidBody(btRigidBody* body) {
 	world->removeRigidBody(body);
 }
+
+namespace {
+struct FilteredRay : public btCollisionWorld::ClosestRayResultCallback {
+	const btCollisionObject* ignore;
+	FilteredRay(const btVector3& from, const btVector3& to, const btCollisionObject* ignore)
+		: ClosestRayResultCallback(from, to), ignore(ignore) {}
+	bool needsCollision(btBroadphaseProxy* proxy) const override {
+		if (proxy->m_clientObject == ignore) {
+			return false;
+		}
+		return (proxy->m_collisionFilterGroup & m_collisionFilterMask) != 0;
+	}
+};
+} // namespace
+
+bool PhysicsWorld::Raycast(const btVector3& from, const btVector3& to, int mask, RayHit& hit, const PhysicsObject* ignore) const {
+	FilteredRay ray(from, to, ignore ? const_cast<PhysicsObject*>(ignore)->GetPhysicsBody() : nullptr);
+	ray.m_collisionFilterMask = mask;
+	world->rayTest(from, to, ray);
+	if (!ray.hasHit()) {
+		return false;
+	}
+	hit.object = static_cast<PhysicsObject*>(ray.m_collisionObject->getUserPointer());
+	hit.point = ray.m_hitPointWorld;
+	hit.normal = ray.m_hitNormalWorld;
+	hit.fraction = ray.m_closestHitFraction;
+	return true;
+}

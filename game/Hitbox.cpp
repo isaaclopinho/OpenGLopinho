@@ -32,10 +32,10 @@ void Hitbox::Update(float dt) {
 	}
 }
 
-// The player's sword box: reflects projectiles and damages what it touches, but only in a
-// hit window of the attack (enemy boxes, "EnemyTrigger", are handled by the Player)
+// The player's sword box: reflects orbs and damages what it touches, but only in a
+// hit window of the attack
 void Hitbox::OnCollision(PhysicsObject* other) {
-	if (owner != Player::GetInstance()) { // enemy boxes are handled by the Player
+	if (owner != Player::GetInstance()) {
 		return;
 	}
 	Player* player = Player::GetInstance();

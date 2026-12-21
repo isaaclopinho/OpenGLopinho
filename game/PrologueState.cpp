@@ -7,7 +7,7 @@
 void PrologueState::Update(float dt) {
 	VideoPlayer::Playfile("videos/prologue.ogv", Game::GetInstance()->window, Game::GetInstance()->renderer);
 	InputManager::GetInstance().ResetState();
-	Game::GetInstance()->AddState(new LevelState());
+	Game::GetInstance()->AddState([] { return new LevelState(); });
 }
 
 void PrologueState::Render() {

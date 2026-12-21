@@ -48,17 +48,34 @@ Dependencies are listed in `vcpkg.json` and installed automatically on the first
 | Sprint | Shift | LB / left stick click |
 | Jump (hold for a higher jump) | Space | A |
 | Attack (press again to chain the combo) | K, J or left click | X |
+| Plunging strike | Attack in the air | X in the air |
+| Dodge (invulnerable for a moment) | L or right click | B |
 | Turn the camera | Mouse or ← → | Right stick |
 | Pause (continue / back to the menu) | Esc | Start |
 | Fullscreen | F11 or Alt+Enter | |
+
+### The game
+
+A warrior of the conquerors turned against his own people (see the prologue) raids the
+occupied town by night to reach the pyramid of the King.
+
+- **Level 1, the night raid**: patrols that teach the moves, two arenas closed by energy
+  barriers until their waves fall (grunts; brutes, armoured while they attack; spitters, whose
+  orbs a strike sends back), a plasma trench crossed on crates and moving platforms, a barricade
+  to climb, and the torii gate to the pyramid. Enemies glow red before every attack and take
+  turns; shrines by the road are checkpoints (and heal). The music follows the danger.
+- **The King**: three phases on top of the pyramid. Strike his orbs back at him; dodge his slam
+  (a red marker shows where) and he is stunned, the only time the sword cuts him; then he calls
+  his guard, and at the end charges and fires rings of orbs (jump them).
 
 ### Running
 
 - **Esc**, **Space** or **Enter** skip the intro videos.
 - Command-line options start directly at a stage, skipping the videos:
   `--menu`, `--level` or `--boss` (e.g. `build\RelWithDebInfo\Shogun.exe --level`).
-- `--dev` enables the debug keys: O kills every enemy (or the boss), H loses HP, P prints the
-  player position; in the boss level M makes the boss shoot.
+- `--dev` enables the debug keys: O kills every enemy (in the boss fight: a big hit on the King),
+  H loses HP, P prints the player position; in the level 1-7 jump to each part and 8 onto the
+  first moving platform.
 - On laptops with two GPUs the game asks the driver for the dedicated one; the console prints
   which GPU OpenGL is using (`OpenGL: ... on <GPU>`).
 
@@ -73,6 +90,7 @@ Dependencies are listed in `vcpkg.json` and installed automatically on the first
 | `models/<name>/` | One folder per model: `<name>.dae` and its textures, `<name>_diffuse.png`, `_normal`, `_specular`, `_emissive` (models with several materials: `<name>_material_<n>_<map>.png`). |
 | `img/` | Images by use: `hud/`, `menu/`, `particles/`, `skybox/<day or night>/`, `default_material/`. |
 | `sounds/`, `music/`, `videos/` | Sound effects, music tracks and cutscenes. |
+| `tools/` | Asset generators (Python with numpy and Pillow): `make_skies.py` (the cube-map skies), `make_props.py` (the box props: crates, stone, torii lacquer, plasma, barriers, lanterns), `make_hud.py` (HUD texts, the controls line). Run from the repository root. |
 
 Asset files are lowercase with underscores; numbered sequences use `_<n>` (`sword_1.wav`,
 `frame_12.png`). Paths in the code are relative to the repository root (`"models/player/player.dae"`).

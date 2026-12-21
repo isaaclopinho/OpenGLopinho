@@ -4,403 +4,478 @@
 
 #include "LevelState.h"
 
+#include <cmath>
+
+#include "../engine/Game.h"
+#include "../engine/InputManager.h"
+#include "../engine/Loader.h"
+#include "../engine/StaticObject.h"
+#include "BossState.h"
 #include "Config.h"
+#include "Enemy.h"
+#include "Player.h"
+#include "Projectile.h"
+#include "Props.h"
+
+namespace {
+constexpr float FLOOR_TOP = 1.0f;
+constexpr float START_Z = -700.0f;
+constexpr int ARENA_GROUP = 100;
+constexpr float BAR = 4.304f; // one bar of the taiko loops, in seconds
+
+glm::vec3 At(float x, float z) {
+	return glm::vec3(x, FLOOR_TOP + 7.0f, z);
+}
+} // namespace
 
 LevelState::LevelState()
-	: shadowBuffer(2048, 2048), phyWorld() {
-	Game::GetInstance()->BeginLoading();
-	smokeTexture = new ParticleTexture(Loader::LoadTexture("img/particles/smoke.png"), 8, false);
-	ps = new ParticleSystem(*smokeTexture, 3, 12, 0.1f, 8);
-	ps->type = 1;
-	// Shadows and PostProcessing
-	fbo = new Fbo(Game::GetInstance()->width, Game::GetInstance()->height);
-	output = new Fbo(Game::GetInstance()->width, Game::GetInstance()->height, 1);
-	postProcessing = new PostProcessing();
-	postProcessing->Init();
-	MasterRenderer::GetInstance().usingShadow = true;
-	MasterRenderer::GetInstance().it = 0.4f;
+	: GameplayState("blood_moon", glm::vec4(0.20f, 0.05f, 0.06f, 0.0022f)) {
+	// night: dim violet moonlight, red street lamps
+	sun = DirectionalLight(glm::vec3(0.35f, 0.9f, -0.5f), glm::vec3(0.30f, 0.21f, 0.27f), glm::vec3(0.5f, 0.36f, 0.42f), glm::vec3(0.2f));
+	MasterRenderer::GetInstance().it = 0.62f;
 
-	// Initialize Physics
-	// temporary physics ground for testing purposes
+	BuildTown();
+	BuildCourse();
 
-	ground = new PhysicsObject(0, PhysicsShape::BOX, btVector3(0, 0, 0), btVector3(0, 0, 0), btVector3(200, 1, 1000), btVector3(0, 0, 0), new Entity(Loader::LoadModel("models/street/street.dae"), glm::vec3(0, 1, 0), glm::vec3(-90, 0, 0), glm::vec3(1, 1, 1) * 900.0f, "", true));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street/street.dae"), glm::vec3(0, 0, 0), glm::vec3(-90, 0, 0), glm::vec3(1500, 1500, 1500), "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_steps/house_steps.dae"), glm::vec3(73, -2, -51), glm::vec3(0, 90, 0), 10.5f * glm::vec3(1.35f, 1, 1), "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(70, 29.5f, 0), glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(71, 0, 74), glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(70, 29.5f, 153), glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(70, 29.5f, 221), glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(71, 0, 288), glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(70, 29.5f, 356), glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_room/house_room.dae"), glm::vec3(86, -3, 418), glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(69, 29.5f, 485), glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(71, 0, 549), glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(-71, 0, -37), glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 30), glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_room/house_room.dae"), glm::vec3(-86, -3, 110), glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 175), glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_steps/house_steps.dae"), glm::vec3(-73, -2, 226), glm::vec3(0, -90, 0), 10.5f * glm::vec3(1.5f, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(-71, 0, 292), glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_room/house_room.dae"), glm::vec3(-86, -3, 372), glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 435), glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(-71, 0, 503.8f), glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 568), glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(65, 0, 29.95), glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(61, 0, 188.76), glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(60, 0, 325.656), glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(60, 0, 456.175), glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(65, 0, 598.802), glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-65, 0, 1.4), glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-57, 0, 144.7), glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-57, 0, 248.821), glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-58, 0, 408.41), glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-63, 0, 536.892), glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-
-	glm::vec3 offset = glm::vec3(0, 0, 680);
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/wall/wall.dae"), glm::vec3(0, 0, -120) - offset, glm::vec3(0, 0, 90), glm::vec3(50, 100, 20), "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_steps/house_steps.dae"), glm::vec3(73, -2, -51) - offset, glm::vec3(0, 90, 0), 10.5f * glm::vec3(1.35f, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(70, 29.5f, 0) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(71, 0, 74) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_room/house_room.dae"), glm::vec3(86, -3, 153) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(70, 29.5f, 221) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(71, 0, 288) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(70, 29.5f, 356) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_room/house_room.dae"), glm::vec3(86, -3, 418) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(69, 29.5f, 485) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(71, 0, 549) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(-71, 0, -37) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 30) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_room/house_room.dae"), glm::vec3(-86, -3, 110) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 175) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_steps/house_steps.dae"), glm::vec3(-73, -2, 226) - offset, glm::vec3(0, -90, 0), 10.5f * glm::vec3(1.5f, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(-71, 0, 292) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_room/house_room.dae"), glm::vec3(-86, -3, 372) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 435) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_frame/house_frame.dae"), glm::vec3(-71, 0, 503.8f) - offset, glm::vec3(0, -90, 0), glm::vec3(1, 1, 1) * 13.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/house_01/house_01.dae"), glm::vec3(-70, 29.5f, 568) - offset, glm::vec3(0, 90, 0), glm::vec3(1, 1.4f, 1) * 26.0f, "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(65, 0, 29.95) - offset, glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(61, 0, 188.76) - offset, glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(60, 0, 325.656) - offset, glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(60, 0, 456.175) - offset, glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(65, 0, 598.802) - offset, glm::vec3(-90, 0, -90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-65, 0, 1.4) - offset, glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-57, 0, 144.7) - offset, glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-57, 0, 248.821) - offset, glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-58, 0, 408.41) - offset, glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(-63, 0, 536.892) - offset, glm::vec3(-90, 0, 90), glm::vec3(1, 1, 1), "", true)));
-
-	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/pyramid/pyramid.dae"), glm::vec3(0, 195, 850), glm::vec3(0, 180, 0), glm::vec3(1, 1, 1) * 2.0f, "", true)));
-
-	glm::vec3 offset2 = glm::vec3(24, 0, 0);
-
-	std::vector<glm::vec3> posPostes = {
-		glm::vec3(65, 0, 29.95) - offset2,
-		glm::vec3(61, 0, 188.76) - offset2,
-		glm::vec3(60, 0, 325.656) - offset2,
-		glm::vec3(60, 0, 456.175) - offset2,
-		glm::vec3(65, 0, 598.802) - offset2,
-		glm::vec3(-65, 0, 1.4) + offset2,
-		glm::vec3(-57, 0, 144.7) + offset2,
-		glm::vec3(-57, 0, 248.821) + offset2,
-		glm::vec3(-58, 0, 408.41) + offset2,
-		glm::vec3(-63, 0, 536.892) + offset2,
-		glm::vec3(65, 0, 29.95) - offset - offset2,
-		glm::vec3(61, 0, 188.76) - offset - offset2,
-		glm::vec3(60, 0, 325.656) - offset - offset2,
-		glm::vec3(60, 0, 456.175) - offset - offset2,
-		glm::vec3(65, 0, 598.802) - offset - offset2,
-		glm::vec3(-65, 0, 1.4) - offset + offset2,
-		glm::vec3(-57, 0, 144.7) - offset + offset2,
-		glm::vec3(-57, 0, 248.821) - offset + offset2,
-		glm::vec3(-58, 0, 408.41) - offset + offset2,
-		glm::vec3(-63, 0, 536.892) - offset + offset2};
-
-	for (auto posPoste : posPostes) {
-		pointLights.emplace_back(PointLight(posPoste, 160, glm::vec3(1, 0, 0) * 1.0f, glm::vec3(1, 1, 1), glm::vec3(1, 1, 1)));
-	}
-
-	phyWorld.AddPhysicsObject(ground, Config::LAYER_FLOOR);
-	player = Player::GetInstance();
-	player->ResetForNewLevel(btVector3(0, 1, -700)); // a new game starts here
-	SDL_SetRelativeMouseMode(SDL_TRUE); // the mouse turns the camera
-	player->limitZ = glm::vec2(-700, 720);
-	player->limitX = glm::vec2(-50, 50);
-
-	AddGameObject(player);
-
-	camera.distanceFromTarget = 20;
-	camera.pitch = 12;
-	camera.vDist = -20;
-	camera.angleAroundTarget = 180;
-	phyWorld.AddPhysicsObject(player, Config::LAYER_PLAYER, Config::LAYER_FLOOR | Config::LAYER_WALL | Config::LAYER_ENEMY | Config::LAYER_ENEMY_ATTACK);
-	// BOX debugdraw
-	Hitbox* playerHitbox = new Hitbox(btVector3(0, 10, 40), btVector3(0, 0, 0), btVector3(5, 8, 5));
-	playerHitbox->owner = player;
-	phyWorld.AddPhysicsObject(playerHitbox, Config::LAYER_PLAYER_ATTACK, Config::LAYER_ENEMY | Config::LAYER_BOSS);
-	AddGameObject(playerHitbox);
-
-	for (auto enemyPosition : enemyPositions) {
-		InstantiateEnemy(enemyPosition);
-	}
-
-	// HUD
-
-	GLuint healthBar = Loader::LoadTexture("img/hud/health_bar.png");
-	guiTextures.emplace_back(GUITexture(healthBar, glm::vec2(-0.40, 0.77), glm::vec2(450.0 / 1280.0, 28.0 / 720.0)));
-
-	GLuint playerFrame = Loader::LoadTexture("img/hud/player_frame.png");
-	guiTextures.emplace_back(GUITexture(playerFrame, glm::vec2(HP_BAR_X, 0.77), glm::vec2(620.0 / 1280.0, 168.0 / 720.0)));
+	SetRespawnPoint(At(0, START_Z));
+	player->ResetForNewLevel(Maths::GlmToBullet(At(0, START_Z)));
+	player->limitX = glm::vec2(-48, 48);
+	player->limitZ = glm::vec2(-760, 700);
+	killHeight = -40;
 
 	street = std::make_unique<AudioSource>("music/street.wav", true, false);
-	street->SetGain(1);
-	street->Play();
-	for (int i = 0; i < 6; ++i) {
-		char buildupFile[100];
-		sprintf(buildupFile, "music/buildup_%d.wav", i + 1);
-		buildups[i] = std::make_unique<AudioSource>(buildupFile, true, false);
-		buildups[i]->SetGain(0);
-	}
-	for (int i = 0; i < 5; ++i) {
-		char taikoFile[100];
-		sprintf(taikoFile, "music/combat_taiko_%d.wav", i + 1);
-		combatTaikos[i] = std::make_unique<AudioSource>(taikoFile, true, false);
-		combatTaikos[i]->SetGain(0);
-	}
 	combat = std::make_unique<AudioSource>("music/combat.wav", true, false);
 	combatEnd = std::make_unique<AudioSource>("music/combat_taiko_end.wav", false, false);
-	enteredCombat = killedEveryone = false;
-	buildupCompassTimer = 0;
-	attackTaikoCompassTimer = 0;
-	currentTaiko = 0;
-	firstUpdate = true;
-	Game::GetInstance()->EndLoading();
+	for (int i = 0; i < 6; ++i) {
+		buildups[i] = std::make_unique<AudioSource>("music/buildup_" + std::to_string(i + 1) + ".wav", true, false);
+	}
+	for (int i = 0; i < 5; ++i) {
+		taikos[i] = std::make_unique<AudioSource>("music/combat_taiko_" + std::to_string(i + 1) + ".wav", true, false);
+	}
+
+	hud.SetObjective("objective_streets");
+	hud.ShowHint("hint_attack", 6.0f);
+	FinishLoading();
 }
 
 LevelState::~LevelState() {
-	// the player (a singleton) and the ground are not in the state's object list
-	phyWorld.RemovePhysicsObject(player);
-	phyWorld.RemovePhysicsObject(ground);
-	delete ground;
-	fbo->CleanUp();
-	output->CleanUp();
-	postProcessing->CleanUp();
-	delete fbo;
-	delete output;
-	delete postProcessing;
-	delete ps;
-	delete smokeTexture;
+	StopMusic();
 }
 
-void LevelState::Update(float dt) {
-	if (pauseMenu.Update()) {
-		return;
+// ---------------------------------------------------------------- stage
+
+void LevelState::BuildTown() {
+	// the street (visual) and its floor (physics)
+	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street/street.dae"), glm::vec3(0, 0, 0), glm::vec3(-90, 0, 0), glm::vec3(1500), "", true)));
+	Prop* floor = new Prop("stone_block", glm::vec3(0, 0, 0), glm::vec3(200, FLOOR_TOP, 1000));
+	floor->entity->visible = false;
+	AddBody(floor, Config::LAYER_FLOOR, -1);
+
+	// the houses on both sides (two blocks of the same row)
+	auto house = [&](const char* model, glm::vec3 p, float yaw, glm::vec3 scale) {
+		AddGameObject(new StaticObject(Entity(Loader::LoadModel(std::string("models/") + model + "/" + model + ".dae"), p, glm::vec3(0, yaw, 0), scale, "", true)));
+	};
+	for (float offset : {0.0f, -680.0f}) {
+		glm::vec3 o(0, 0, offset);
+		house("house_steps", glm::vec3(73, -2, -51) + o, 90, 10.5f * glm::vec3(1.35f, 1, 1));
+		house("house_01", glm::vec3(70, 29.5f, 0) + o, -90, glm::vec3(1, 1.4f, 1) * 26.0f);
+		house("house_frame", glm::vec3(71, 0, 74) + o, 90, glm::vec3(13));
+		house(offset == 0 ? "house_01" : "house_room", glm::vec3(offset == 0 ? 70 : 86, offset == 0 ? 29.5f : -3, 153) + o, -90, offset == 0 ? glm::vec3(1, 1.4f, 1) * 26.0f : glm::vec3(13));
+		house("house_01", glm::vec3(70, 29.5f, 221) + o, -90, glm::vec3(1, 1.4f, 1) * 26.0f);
+		house("house_frame", glm::vec3(71, 0, 288) + o, 90, glm::vec3(13));
+		house("house_01", glm::vec3(70, 29.5f, 356) + o, -90, glm::vec3(1, 1.4f, 1) * 26.0f);
+		house("house_room", glm::vec3(86, -3, 418) + o, -90, glm::vec3(13));
+		house("house_01", glm::vec3(69, 29.5f, 485) + o, -90, glm::vec3(1, 1.4f, 1) * 26.0f);
+		house("house_frame", glm::vec3(71, 0, 549) + o, 90, glm::vec3(13));
+		house("house_frame", glm::vec3(-71, 0, -37) + o, -90, glm::vec3(13));
+		house("house_01", glm::vec3(-70, 29.5f, 30) + o, 90, glm::vec3(1, 1.4f, 1) * 26.0f);
+		house("house_room", glm::vec3(-86, -3, 110) + o, 90, glm::vec3(13));
+		house("house_01", glm::vec3(-70, 29.5f, 175) + o, 90, glm::vec3(1, 1.4f, 1) * 26.0f);
+		house("house_steps", glm::vec3(-73, -2, 226) + o, -90, 10.5f * glm::vec3(1.5f, 1, 1));
+		house("house_frame", glm::vec3(-71, 0, 292) + o, -90, glm::vec3(13));
+		house("house_room", glm::vec3(-86, -3, 372) + o, 90, glm::vec3(13));
+		house("house_01", glm::vec3(-70, 29.5f, 435) + o, 90, glm::vec3(1, 1.4f, 1) * 26.0f);
+		house("house_frame", glm::vec3(-71, 0, 503.8f) + o, -90, glm::vec3(13));
+		house("house_01", glm::vec3(-70, 29.5f, 568) + o, 90, glm::vec3(1, 1.4f, 1) * 26.0f);
 	}
-	if (portal) {
-		ps->Update(dt, glm::vec3(0, 0, player->limitZ.y - 10));
+	// the south end of the street
+	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/wall/wall.dae"), glm::vec3(0, 0, -800), glm::vec3(0, 0, 90), glm::vec3(50, 100, 20), "", true)));
+	// the pyramid, the goal, always in sight at the end of the street
+	AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/pyramid/pyramid.dae"), glm::vec3(0, 195, 900), glm::vec3(0, 180, 0), glm::vec3(2.0f), "", true)));
+
+	// street lamps with their red light
+	const float lampZ[] = {29.95f, 188.76f, 325.656f, 456.175f, 598.802f, -650.0f, -491.0f, -354.0f, -224.0f, -81.0f};
+	for (int i = 0; i < 10; i++) {
+		float side = i % 2 == 0 ? 1.0f : -1.0f;
+		float x = side * 62.0f;
+		AddGameObject(new StaticObject(Entity(Loader::LoadModel("models/street_lamp/street_lamp.dae"), glm::vec3(x, 0, lampZ[i]), glm::vec3(-90, 0, side > 0 ? -90 : 90), glm::vec3(1), "", true)));
+		AddLight(glm::vec3(x - side * 24.0f, 30, lampZ[i]), glm::vec3(1.0f, 0.42f, 0.2f), 180);
+	}
+}
+
+void LevelState::BuildCourse() {
+	using K = EnemyKind;
+
+	// the start: a torii over the road, the first patrols
+	AddTorii(glm::vec3(0, FLOOR_TOP, -640), 32, 36);
+	encounters.push_back({-660, {{K::GRUNT, At(0, -560)}}, "hint_attack"});
+	encounters.push_back({-560, {{K::GRUNT, At(-22, -470)}, {K::GRUNT, At(22, -480)}}, "hint_dodge"});
+
+	// arena A: the patrol
+	arenas.push_back({-440, -255, {{{K::GRUNT, At(-25, -360)}, {K::GRUNT, At(25, -360)}, {K::GRUNT, At(0, -330)}}, {{K::GRUNT, At(-30, -300)}, {K::GRUNT, At(30, -300)}, {K::SPITTER, At(0, -285)}}}, "objective_patrol"});
+	for (float z : {-390.0f, -300.0f}) { // cover
+		AddProp("crate", glm::vec3(-38, FLOOR_TOP + 5, z), glm::vec3(5), Config::LAYER_FLOOR);
+		AddProp("crate", glm::vec3(36, FLOOR_TOP + 5, z + 22), glm::vec3(5), Config::LAYER_FLOOR);
+	}
+	AddShrine(glm::vec3(-42, FLOOR_TOP, -228));
+
+	// the plasma trench, crossed on crates and moving platforms
+	AddHazard(glm::vec3(0, FLOOR_TOP + 0.4f, -120), glm::vec3(50, 0.5f, 70));
+	AddProp("crate", glm::vec3(-18, FLOOR_TOP + 4, -172), glm::vec3(7, 4, 7), Config::LAYER_FLOOR);
+	AddBody(new MovingPlatform("crate", glm::vec3(-20, FLOOR_TOP + 7, -140), glm::vec3(22, FLOOR_TOP + 7, -140), glm::vec3(8, 1.5f, 8), 5.0f), Config::LAYER_FLOOR, -1);
+	AddProp("crate", glm::vec3(22, FLOOR_TOP + 4, -108), glm::vec3(7, 4, 7), Config::LAYER_FLOOR);
+	AddBody(new MovingPlatform("crate", glm::vec3(24, FLOOR_TOP + 7, -80), glm::vec3(-12, FLOOR_TOP + 7, -80), glm::vec3(8, 1.5f, 8), 4.5f, 0.5f), Config::LAYER_FLOOR, -1);
+	AddGameObject(new HealingOrb(glm::vec3(22, FLOOR_TOP + 10, -108)));
+	AddLight(glm::vec3(0, 12, -150), glm::vec3(1.0f, 0.15f, 0.7f), 110);
+	AddLight(glm::vec3(0, 12, -85), glm::vec3(1.0f, 0.15f, 0.7f), 110);
+
+	// a brute and his escort, in the open street
+	encounters.push_back({10, {{K::BRUTE, At(0, 85)}, {K::GRUNT, At(-25, 110)}, {K::GRUNT, At(25, 110)}}, "hint_red"});
+	AddShrine(glm::vec3(42, FLOOR_TOP, 170));
+
+	// the barricade: crate stairs on the left, a lift on the right
+	AddProp("stone_block", glm::vec3(0, FLOOR_TOP + 12, 262), glm::vec3(52, 12, 6), Config::LAYER_FLOOR);
+	AddProp("crate", glm::vec3(-38, FLOOR_TOP + 3, 228), glm::vec3(6, 3, 6), Config::LAYER_FLOOR);
+	AddProp("crate", glm::vec3(-38, FLOOR_TOP + 6, 241), glm::vec3(6, 6, 6), Config::LAYER_FLOOR);
+	AddProp("crate", glm::vec3(-24, FLOOR_TOP + 9, 250), glm::vec3(6, 9, 6), Config::LAYER_FLOOR);
+	AddBody(new MovingPlatform("crate", glm::vec3(36, FLOOR_TOP + 1.5f, 246), glm::vec3(36, FLOOR_TOP + 24.5f, 246), glm::vec3(7, 1.5f, 7), 6.0f), Config::LAYER_FLOOR, -1);
+	AddDecoration("barrier", glm::vec3(0, FLOOR_TOP + 25.2f, 262), glm::vec3(50, 0.3f, 0.8f), glm::vec4(1, 0.2f, 0.1f, 0.4f), 4.0f); // glowing rim
+
+	// arena B: the garrison
+	arenas.push_back({320, 565, {{{K::GRUNT, At(-25, 420)}, {K::GRUNT, At(25, 420)}, {K::SPITTER, At(0, 470)}}, {{K::BRUTE, At(0, 430)}, {K::GRUNT, At(-30, 400)}, {K::GRUNT, At(30, 400)}}, {{K::BRUTE, At(-20, 450)}, {K::SPITTER, At(25, 500)}, {K::SPITTER, At(-25, 500)}, {K::GRUNT, At(0, 380)}}}, "objective_garrison"});
+	for (float z : {380.0f, 480.0f}) {
+		AddProp("crate", glm::vec3(-36, FLOOR_TOP + 5, z), glm::vec3(5), Config::LAYER_FLOOR);
+		AddProp("crate", glm::vec3(-36, FLOOR_TOP + 14, z), glm::vec3(4), Config::LAYER_FLOOR);
+		AddProp("crate", glm::vec3(38, FLOOR_TOP + 5, z + 40), glm::vec3(5), Config::LAYER_FLOOR);
+	}
+	AddShrine(glm::vec3(-42, FLOOR_TOP, 592));
+
+	// the gate to the pyramid
+	AddTorii(glm::vec3(0, FLOOR_TOP, gateZ), 34, 46);
+	AddDecoration("barrier", glm::vec3(0, FLOOR_TOP + 22, gateZ + 3), glm::vec3(30, 22, 0.6f), glm::vec4(0.55f, 0.1f, 0.9f, 0.55f), 2.5f);
+	AddLight(glm::vec3(0, 30, gateZ - 15), glm::vec3(0.7f, 0.2f, 1.0f), 160);
+
+	for (size_t i = 0; i < arenas.size(); i++) {
+		Arena& a = arenas[i];
+		a.entry = new Barrier(glm::vec3(0, FLOOR_TOP + 16, a.startZ - 5), glm::vec3(50, 16, 1.5f));
+		a.exit = new Barrier(glm::vec3(0, FLOOR_TOP + 16, a.endZ + 5), glm::vec3(50, 16, 1.5f));
+		AddBody(a.entry, Config::LAYER_WALL, -1);
+		AddBody(a.exit, Config::LAYER_WALL, -1);
+	}
+}
+
+// ---------------------------------------------------------------- rules
+
+int LevelState::AliveInGroup(int group) const {
+	int n = 0;
+	for (GameObject* go : gameObjects) {
+		if (auto* e = go->As<Enemy>(); e && e->group == group && !e->IsDying() && !e->Remove()) {
+			n++;
+		}
+	}
+	return n;
+}
+
+void LevelState::UpdateEncounters() {
+	const float z = player->GetWorldPosition().z();
+	for (size_t i = 0; i < encounters.size(); i++) {
+		Encounter& e = encounters[i];
+		if (e.started || z < e.triggerZ) {
+			continue;
+		}
+		e.started = true;
+		for (const Spawn& s : e.spawns) {
+			SpawnEnemy(s.kind, s.position)->group = (int)i;
+		}
+		if (!e.hint.empty()) {
+			hud.ShowHint(e.hint, 6.0f);
+		}
+	}
+}
+
+void LevelState::UpdateArenas(float dt) {
+	const float z = player->GetWorldPosition().z();
+	for (size_t i = 0; i < arenas.size(); i++) {
+		Arena& a = arenas[i];
+		const int group = ARENA_GROUP + (int)i;
+		if (a.cleared) {
+			continue;
+		}
+		if (a.wave < 0) {
+			if (z > a.startZ + 12 && z < a.endZ && !player->IsDead()) {
+				// the trap closes
+				a.entry->SetRaised(true);
+				a.exit->SetRaised(true);
+				a.wave = 0;
+				a.waveDelay = 0.8f;
+				activeArena = (int)i;
+				hud.SetObjective(a.objective);
+				ShakeCamera(0.3f, 0.6f);
+			}
+			continue;
+		}
+		int alive = AliveInGroup(group);
+		int left = alive;
+		for (size_t w = a.wave + (a.waveDelay > 0 ? 0 : 1); w < a.waves.size(); w++) {
+			left += (int)a.waves[w].size();
+		}
+		hud.SetEnemiesLeft(left);
+		if (a.waveDelay > 0) {
+			a.waveDelay -= dt;
+			if (a.waveDelay <= 0) {
+				for (const Spawn& s : a.waves[a.wave]) {
+					SpawnEnemy(s.kind, s.position)->group = group;
+				}
+			}
+		} else if (alive == 0) {
+			if (a.wave + 1 < (int)a.waves.size()) {
+				a.wave++;
+				a.waveDelay = 1.2f;
+			} else {
+				a.cleared = true;
+				a.entry->SetRaised(false);
+				a.exit->SetRaised(false);
+				activeArena = -1;
+				hud.SetEnemiesLeft(-1);
+				hud.ShowBanner("banner_cleared", 2.2f);
+				SpawnHealingOrb(Maths::BulletToGlm(player->GetWorldPosition()) + glm::vec3(0, 0, 25));
+				objectiveStep = -1; // the next objective
+			}
+		}
+	}
+}
+
+void LevelState::UpdateObjectives() {
+	// the objective follows where the player is
+	const float z = player->GetWorldPosition().z();
+	int step = 0;
+	const char* names[] = {"objective_streets", "objective_trench", "objective_barricade", "objective_pyramid"};
+	if (z > -240) {
+		step = 1;
+	}
+	if (z > 160) {
+		step = 2;
+	}
+	if (z > 275) {
+		step = 3;
+	}
+	if (activeArena >= 0) {
+		return; // the arena's objective holds
+	}
+	if (step != objectiveStep) {
+		objectiveStep = step;
+		hud.SetObjective(names[step]);
+	}
+	if (!shownJumpHint && z > -215) {
+		shownJumpHint = true;
+		hud.ShowHint("hint_jump", 6.0f);
+	}
+	if (!shownPlungeHint && z > 200) {
+		shownPlungeHint = true;
+		hud.ShowHint("hint_plunge", 6.0f);
+	}
+}
+
+void LevelState::UpdateGameplay(float dt) {
+	UpdateShrines();
+	if (!leaving) {
+		UpdateEncounters();
+		UpdateArenas(dt);
+		UpdateObjectives();
+	}
+	UpdateMusic(dt);
+
+	// dev: 1..7 jump to each part of the level
+	if (Game::GetInstance()->IsDevMode()) {
+		const float sections[] = {START_Z, -430, -225, -30, 175, 290, 600};
+		for (int i = 0; i < 7; i++) {
+			if (InputManager::GetInstance().KeyPress(SDLK_1 + i)) {
+				player->Teleport(Maths::GlmToBullet(At(0, sections[i])));
+			}
+		}
+		if (InputManager::GetInstance().KeyPress(SDLK_8)) { // onto the trench's first moving platform
+			player->Teleport(btVector3(-20, 20, -140));
+		}
+	}
+	if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_o)) {
+		for (GameObject* go : gameObjects) {
+			if (auto* e = go->As<Enemy>(); e && !e->IsDying()) {
+				e->ReceiveDamage(1000);
+			}
+		}
 	}
 
-	MasterRenderer::GetInstance().UpdateAllParticles(dt, camera);
-
-	bool buildupCompassEnd = false;
-	bool taikoCompassEnd = false;
-	if (firstUpdate) {
-		buildupCompassTimer = 0;
-		attackTaikoCompassTimer = 0;
-		for (const auto& buildup : buildups) {
-			buildup->Play();
-		}
-		firstUpdate = false;
-	} else {
-		buildupCompassTimer += dt;
-		if (buildupCompassTimer > 1.844 * 2) {
-			buildupCompassTimer -= 1.844 * 2;
-			buildupCompassEnd = true;
-		}
-		attackTaikoCompassTimer += dt;
-		if (attackTaikoCompassTimer > 4.304) {
-			attackTaikoCompassTimer -= 4.304;
-			taikoCompassEnd = true;
+	// through the torii: on to the pyramid
+	glm::vec3 p = Maths::BulletToGlm(player->GetWorldPosition());
+	if (!leaving && p.z > gateZ - 2 && std::abs(p.x) < 30 && !player->IsDead()) {
+		leaving = true;
+		leaveTimer = 0;
+	}
+	if (leaving) {
+		leaveTimer += dt;
+		stateFade = std::min(1.0f, leaveTimer / 1.0f);
+		if (leaveTimer > 1.1f) {
+			StopMusic();
+			InputManager::GetInstance().ResetState();
+			Game::GetInstance()->AddState([] { return new BossState(); });
 		}
 	}
+}
 
+void LevelState::RemoveEnemiesAndOrbs() {
+	for (GameObject* go : gameObjects) {
+		if (go->Is<Enemy>() || go->Is<Projectile>()) {
+			go->RequestRemove();
+		}
+	}
+}
+
+void LevelState::OnPlayerRespawn() {
+	// the fight that killed the player starts over
+	RemoveEnemiesAndOrbs();
+	for (Encounter& e : encounters) {
+		if (e.started && AliveInGroup((int)(&e - &encounters[0])) > 0) {
+			e.started = false;
+		}
+	}
+	for (Arena& a : arenas) {
+		if (!a.cleared && a.wave >= 0) {
+			a.wave = -1;
+			a.entry->SetRaised(false);
+			a.exit->SetRaised(false);
+		}
+	}
+	activeArena = -1;
+	hud.SetEnemiesLeft(-1);
+	objectiveStep = -1;
+	Enemy::ResetAttackTurns();
+}
+
+// ---------------------------------------------------------------- music
+
+float LevelState::DistanceToNextFight() const {
+	const float z = player->GetWorldPosition().z();
+	float best = 1e9f;
+	for (const Encounter& e : encounters) {
+		if (!e.started && e.triggerZ > z) {
+			best = std::min(best, e.triggerZ - z);
+		}
+	}
+	for (const Arena& a : arenas) {
+		if (!a.cleared && a.startZ > z) {
+			best = std::min(best, a.startZ - z);
+		}
+	}
+	return best;
+}
+
+void LevelState::UpdateMusic(float dt) {
+	if (!musicStarted) {
+		// every layer plays from the start, in sync; the mix only changes their volume
+		musicStarted = true;
+		street->SetGain(1);
+		street->Play();
+		for (auto& b : buildups) {
+			b->SetGain(0);
+			b->Play();
+		}
+		for (auto& t : taikos) {
+			t->SetGain(0);
+			t->Play();
+		}
+		combat->SetGain(0);
+		combat->Play();
+	}
 	street->Update(dt);
-	for (const auto& buildup : buildups) {
-		buildup->Update(dt);
-	}
-	for (const auto& combatTaiko : combatTaikos) {
-		combatTaiko->Update(dt);
-	}
 	combat->Update(dt);
 	combatEnd->Update(dt);
-
-	dangerDistance = glm::clamp(enemyPositions[0].z - player->entity.position.z, 0.0f, 700.0f);
-
-	if (!enteredCombat) {
-		float maxDist = 500, minDist = 200;
-		float percentage = 1 - (dangerDistance - minDist) / (maxDist - minDist);
-		if (dangerDistance > maxDist) {
-			street->SetGain(1);
-			for (const auto& buildup : buildups) {
-				buildup->SetGain(0);
-			}
-		} else if (dangerDistance > minDist) {
-			street->SetGain((1 - percentage));
-			for (const auto& buildup : buildups) {
-				buildup->SetGain(0);
-			}
-			for (int i = 0; i < 6; ++i) {
-				if (percentage < (i + 1) / 6.0) {
-					buildups[i]->SetGain(1);
-					break;
-				}
-			}
-		} else if (!firstUpdate and dangerDistance < minDist / 2 && buildupCompassEnd) {
-			enteredCombat = true;
-			street->FadeOut();
-			for (const auto& buildup : buildups) {
-				buildup->Stop();
-			}
-			for (const auto& combatTaiko : combatTaikos) {
-				combatTaiko->Play();
-			}
-			combat->Play();
-			combatTaikos[0]->SetGain(1);
-			currentTaiko = 0;
-		}
-	} else if (!killedEveryone) {
-		float enemyPercentage = (float)enemiesCount / (float)enemyPositions.size();
-		int k = 4;
-		for (int step = 1; step <= 5; step++) {
-			if (enemyPercentage <= step * 0.2f + 1e-4f) {
-				if (currentTaiko != k && taikoCompassEnd) {
-					combatTaikos[currentTaiko]->FadeOut(0.5);
-					combatTaikos[k]->FadeIn(1, 0.5);
-					currentTaiko = k;
-				}
-				break;
-			}
-			--k;
-		}
-		if (enemiesCount <= 0) {
-			killedEveryone = true;
-			combatTaikos[currentTaiko]->FadeOut();
-			combat->FadeOut();
-			street->FadeIn(1, 3);
-			combatEnd->Play();
-		}
+	for (auto& b : buildups) {
+		b->Update(dt);
 	}
-
-	if (enemiesCount <= 0 && !portal) {
-		portal = true;
+	for (auto& t : taikos) {
+		t->Update(dt);
 	}
-	if (portal) {
-		if (player->entity.position.z >= player->limitZ.y - 10 && player->entity.position.x >= -10 && player->entity.position.x <= 10) {
-			{
-				phyWorld.RemovePhysicsObject(player);
-				InputManager::GetInstance().ResetState();
-				Game::GetInstance()->AddState(new BossState()); // bug no boss
-				street->Stop();
-				for (const auto& buildup : buildups) {
-					buildup->Stop();
-				}
-				for (const auto& combatTaiko : combatTaikos) {
-					combatTaiko->Stop();
-				}
-				combat->Stop();
-				combatEnd->Stop();
-			}
+	float previousClock = barClock;
+	barClock += dt;
+	const bool newBar = std::fmod(barClock, BAR) < std::fmod(previousClock, BAR);
 
-		}
-	}
-
-	if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_o)) {
-		for (int i = gameObjects.size() - 1; i >= 0; i--) {
-			if (gameObjects[i]->Is<Enemy>()) {
-				((Enemy*)gameObjects[i])->remove = true;
+	// how much danger is around
+	int nearby = 0;
+	glm::vec3 p = Maths::BulletToGlm(player->GetWorldPosition());
+	for (GameObject* go : gameObjects) {
+		if (auto* e = go->As<Enemy>(); e && !e->IsDying()) {
+			if (glm::length(Maths::BulletToGlm(e->GetWorldPosition()) - p) < 140.0f || e->group >= ARENA_GROUP) {
+				nearby++;
 			}
 		}
 	}
+	const float next = DistanceToNextFight();
+	Mood want = nearby > 0 || activeArena >= 0 ? Mood::COMBAT : next < 260.0f ? Mood::TENSION
+																			  : Mood::EXPLORE;
 
-	float delta = dt;
-	CollectRemoved([this](GameObject* go) {
-		if (go->Is<Enemy>()) {
-			enemiesCount--;
+	if (want != Mood::COMBAT && mood == Mood::COMBAT) {
+		// the fight ended: the closing hit, the street comes back
+		combatEnd->SetGain(1);
+		combatEnd->Play();
+		combat->FadeOut(1.5f);
+		if (taiko >= 0) {
+			taikos[taiko]->FadeOut(1.0f);
 		}
-		if (auto* body = dynamic_cast<PhysicsObject*>(go)) {
-			phyWorld.RemovePhysicsObject(body);
+		taiko = -1;
+		street->FadeIn(1, 3);
+	}
+	if (want == Mood::COMBAT && mood != Mood::COMBAT) {
+		street->FadeOut(1.0f);
+		for (auto& b : buildups) {
+			b->FadeOut(0.8f);
 		}
-	});
-	for (auto& gameObject : gameObjects) {
-		gameObject->Update(dt);
+		combat->FadeIn(1, 0.8f);
 	}
+	mood = want;
 
-	phyWorld.UpdateWorld(dt);
-
-	if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_p)) {
-		std::cout << player->entity.position.x << " " << player->entity.position.y << " " << player->entity.position.z << " yaw=" << player->GetPlayerRot().z << " cam=" << camera.angleAroundTarget << std::endl;
+	if (mood == Mood::TENSION) {
+		// one buildup layer by distance, the street fading under it
+		float k = glm::clamp(1.0f - (next - 40.0f) / 220.0f, 0.0f, 1.0f);
+		street->SetGain(1.0f - 0.7f * k);
+		int layer = std::min(5, (int)(k * 6));
+		for (int i = 0; i < 6; i++) {
+			buildups[i]->SetGain(i == layer ? 0.9f : 0.0f);
+		}
+	} else if (mood == Mood::EXPLORE) {
+		for (auto& b : buildups) {
+			b->SetGain(0);
+		}
+	} else {
+		// battle drums: more enemies, heavier layer (changing on a bar)
+		int want = glm::clamp(nearby - 1, 0, 4);
+		if (taiko < 0 || (want != taiko && newBar)) {
+			if (taiko >= 0) {
+				taikos[taiko]->FadeOut(0.5f);
+			}
+			taikos[want]->FadeIn(1, 0.5f);
+			taiko = want;
+		}
 	}
-
-	glm::vec3 newPos = Maths::BulletToGlm((player->GetWorldRotation().normalized() * 3) + player->GetWorldPosition());
-	//        glm::vec3 newPos = transform1.
-
-	glm::vec3 newRot = glm::vec3(player->entity.rotation.x, player->entity.rotation.y, player->entity.rotation.z);
-
-	// third-person camera; the player moves relative to it
-	camera.UpdateThirdPerson(dt, player->entity.position, player->GetPlayerRot().z, player->CameraFollowAmount());
-	player->SetCameraForward(camera.GroundForward());
-	if (player->ConsumeHitConfirm()) {
-		camera.Shake(0.18f, 0.5f);
-	}
-
-	if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_h)) {
-		player->LoseHP(10, btVector3(0, 0, 0));
-	}
-
-	UpdateHP();
 }
 
-void LevelState::UpdateHP() {
-	guiTextures[0].scale = glm::vec2((player->GetHP() <= 0) ? 0 : (float)(player->GetHP()) / (float)(player->GetMaxHP()) * (450.0 / 1280.0), 28.0 / 720.0);
-	guiTextures[0].position = glm::vec2(-0.40 - ((450.0 / 1280.0) * (1 - ((float)(player->GetHP()) / (float)(player->GetMaxHP())))), 0.77);
-}
-
-void LevelState::InstantiateEnemy(glm::vec3 pos) {
-	Enemy* enemy = new Enemy(100, PhysicsShape::BOX, btVector3(0, 0, 0), new Entity(Loader::LoadModel("models/enemy_pet/enemy_pet.dae"), pos, glm::vec3(-90, 0, 0), glm::vec3(1, 1, 1) * 4.0f, "IdleRight", true));
-	phyWorld.AddPhysicsObject(enemy, Config::LAYER_ENEMY, Config::LAYER_FLOOR | Config::LAYER_WALL | Config::LAYER_PLAYER | Config::LAYER_PLAYER_ATTACK);
-	AddGameObject(enemy);
-	Hitbox* enemyHitbox = new Hitbox(btVector3(0, 10, 40), btVector3(0, 0, 0), btVector3(8, 8, 8));
-	enemyHitbox->owner = enemy;
-	enemyHitbox->dist = 15.0f;
-
-	phyWorld.AddPhysicsObject(enemyHitbox, Config::LAYER_ENEMY_ATTACK, Config::LAYER_PLAYER);
-	AddGameObject(enemyHitbox);
-}
-
-void LevelState::Render() {
-	for (auto& gameObject : gameObjects) {
-		gameObject->Render();
+void LevelState::StopMusic() {
+	street->Stop();
+	combat->Stop();
+	combatEnd->Stop();
+	for (auto& b : buildups) {
+		b->Stop();
 	}
-
-	shadowBuffer.Update(player->entity.position, direct.direction, camera.GroundForward()); // shadow area follows the player
-	shadowBuffer.RenderSceneOnBuffer();
-	shadowBuffer.BindShadowMap();
-	fbo->BindFrameBuffer(); // comentar pra rodar no mac
-
-	MasterRenderer::GetInstance().Render(spotLight, pointLights, direct, camera);
-
-	fbo->UnbindFrameBuffer(); // comentar pra rodar no mac
-	fbo->ResolveToFbo(*output); // comentar pra rodar no mac
-	postProcessing->DoPostProcessing(output->colourTexture); // comentar pra rodar no mac
-
-	guirenderer.Render(guiTextures);
-	pauseMenu.Render();
+	for (auto& t : taikos) {
+		t->Stop();
+	}
 }

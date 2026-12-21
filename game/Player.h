@@ -1,7 +1,7 @@
 /*
  * Player.h
  *
- * The samurai: movement relative to the camera, jump, dash and attack combos.
+ * The samurai: movement relative to the camera, jump, dodge, sword combo and plunging strike.
  */
 
 #ifndef GAME_PLAYER_H_
@@ -16,6 +16,7 @@
 #include "../engine/InputManager.h"
 #include "../engine/MasterRenderer.h"
 #include "../engine/PhysicsObject.h"
+#include "../engine/PhysicsWorld.h"
 #include "../engine/Timer.h"
 
 // Third-person action character: camera-relative movement with acceleration, smooth turning,
@@ -27,7 +28,6 @@ public:
 	Player();
 	~Player();
 	void Update(float dt) override;
-	void Land(); // called by the physics world while the player touches the floor
 	void Render() override;
 	glm::vec3 GetPlayerPos() { return playerPos; };
 	glm::vec3 GetPlayerRot() { return playerRot; };
@@ -35,12 +35,36 @@ public:
 	int GetHP();
 	void SetMaxHP(int newMaxHP);
 	int GetMaxHP();
-	void LoseHP(int hpLoss, btVector3 origin);
+	// Damage from something at `origin` (knocks the player away from it); false when it did
+	// not land (invulnerable after a hit, dodging, already dead)
+	bool LoseHP(int hpLoss, btVector3 origin);
+	void Heal(int amount);
+	bool IsDead() const { return dead; }
+	bool IsDodging() const { return dodgeGrace > 0; }
+	bool IsAirborne() const { return !Grounded(); }
+	// Seconds since the last hit (the HUD flashes red for a moment)
+	float TimeSinceHurt() const { return timeSinceHurt; }
+	// Back on its feet at `spawn` with full health (after dying)
+	void Revive(btVector3 spawn);
+	// Moved to `position` without healing (fell off / into a hazard)
+	void Teleport(btVector3 position);
+	// The world used for the ground probe and the plunge (set by the state)
+	void SetWorld(PhysicsWorld* w) { world = w; }
+	// What the player stands on (nullptr in the air)
+	PhysicsObject* Ground() const { return ground; }
+	// True once per plunge landing: the state shakes the camera and puffs smoke there
+	bool ConsumePlungeImpact(glm::vec3& where) {
+		if (!plungeImpact) {
+			return false;
+		}
+		plungeImpact = false;
+		where = plungeImpactAt;
+		return true;
+	}
 	glm::vec3 getForwardVector();
 	static Player* GetInstance();
 	// Frees the player (its sounds and model) before the audio and OpenGL contexts go away
 	static void DestroyInstance();
-	void Dash();
 
 	// Movement is relative to the camera: the level sets this every frame
 	void SetCameraForward(glm::vec3 groundForward) { cameraForward = groundForward; }
@@ -59,7 +83,6 @@ public:
 	// Attack: the player's hitbox reports what it overlaps; damage lands only in a hit window
 	void OnAttackOverlap(PhysicsObject* target);
 	// What touching things does to the player (floor, enemies, projectiles)
-	void OnCollision(PhysicsObject* other) override;
 	// Fresh start for a new game: full health, at spawn, nothing in progress
 	void ResetForNewLevel(btVector3 spawn);
 	bool IsAttacking() const { return attackIndex != 0; }
@@ -79,8 +102,13 @@ private:
 	void UpdateAnimation(float dt);
 	void SetAnimation(const std::string& name, bool loops, float blend);
 	bool Grounded() const { return timeSinceGrounded < coyoteTime; }
+	void ProbeGround(float dt);
+	void UpdateDodge(float dt);
+	void StartPlunge();
+	void UpdatePlunge(float dt);
+	void UpdateDeath(float dt);
 
-	Timer invulnerableTimer, knockback, dash;
+	Timer invulnerableTimer, knockback;
 	glm::vec3 playerPos = glm::vec3(0, 10, 0);
 	glm::vec3 playerRot = glm::vec3(-90, 0, 0); // x: model correction, z: facing (degrees)
 	int maxHP;
@@ -106,6 +134,7 @@ private:
 	bool sprintHeld = false, jumpHeld = false;
 	float jumpBuffer = 0;
 	bool attackPressed = false;
+	bool dodgePressed = false;
 
 	// --- movement state
 	glm::vec3 cameraForward = glm::vec3(0, 0, 1);
@@ -113,6 +142,22 @@ private:
 	float timeSinceGrounded = 1;
 	bool jumping = false;
 	float jumpTime = 0; // since the jump started
+	PhysicsWorld* world = nullptr;
+	PhysicsObject* ground = nullptr;
+	float heightAboveGround = 0;
+
+	// --- dodge, plunge, damage
+	float dodgeTime = 0; // > 0 while dodging
+	float dodgeCooldown = 0;
+	float dodgeGrace = 0; // invulnerable while > 0
+	glm::vec3 dodgeDirection = glm::vec3(0, 0, 1);
+	bool plunging = false;
+	float plungeRecover = 0;
+	bool plungeImpact = false;
+	glm::vec3 plungeImpactAt = glm::vec3(0);
+	bool dead = false;
+	float deathTime = 0;
+	float timeSinceHurt = 10;
 
 	// --- attack state
 	int attackIndex = 0; // 0: none, 1: first hit, 2: second hit (combo)

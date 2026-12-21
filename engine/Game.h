@@ -29,7 +29,7 @@ private:
 	Uint64 frameStart; // high-resolution counter at the start of the frame
 	double counterFrequency; // counter ticks per second
 	SDL_GLContext context;
-	State* newState;
+	std::function<State*()> nextState; // builds the state that replaces the current one
 	std::stack<State*> states;
 	static Game* instance;
 	void CalculateDeltaTime();
@@ -63,8 +63,9 @@ public:
 	// first); every state is deleted when it returns
 	void Run(State* first);
 	SDL_GLContext GetContext();
-	// Replaces the current state at the end of the frame (the old one is deleted)
-	void AddState(State* toAdd);
+	// Replaces the current state at the end of the frame: the old one is deleted first, then
+	// make() builds the new one, so two states never share singletons (player, renderer)
+	void AddState(std::function<State*()> make);
 	State* GetState();
 	static Game* GetInstance();
 	float GetDeltaTime();

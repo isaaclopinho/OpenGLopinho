@@ -14,6 +14,8 @@
 #include "Enemy.h"
 #include "Hitbox.h"
 #include "Projectile.h"
+#include "Props.h"
+#include "Tuning.h"
 
 Player* Player::instance = nullptr;
 
@@ -46,18 +48,16 @@ const AttackStep ATTACK_STEPS[2] = {
 	{"AtackDouble", 2.0f, 16.0f, 0.84f, 0.95f, {{0.00f, 0.15f}, {0.47f, 0.60f}, {0.68f, 0.82f}}},
 	{"AtackDouble_Step.L", 2.0f, 30.0f, 0.84f, 0.95f, {{0.10f, 0.34f}, {0.68f, 0.83f}}},
 };
-const int ENEMY_DAMAGE_PER_HIT = 10;
-const int BOSS_DAMAGE_PER_HIT = 100;
 } // namespace
 
 Player::Player()
 	: entity(Loader::LoadModel("models/player/player.dae"), playerPos, playerRot, glm::vec3(1, 1, 1), "Idle", true),
 	  PhysicsObject(100, PhysicsShape::BOX, btVector3(0, 1, -700), btVector3(-90, 0, 0), btVector3(4, 6, 4), btVector3(), &entity),
-	  invulnerableTimer(1), knockback(0.5), dash(0.5) {
+	  invulnerableTimer(PlayerTuning::HURT_INVULNERABLE), knockback(PlayerTuning::HURT_STAGGER) {
 	GetPhysicsBody()->setFriction(0.0f); // movement sets the velocity; friction would only fight it
 	GetPhysicsBody()->setAngularFactor(btVector3(0, 0, 0));
 	GetPhysicsBody()->forceActivationState(DISABLE_DEACTIVATION);
-	maxHP = hp = 100;
+	maxHP = hp = PlayerTuning::MAX_HP;
 	// the entity is a member, and the player is a singleton that lives across states
 	ownsEntity = false;
 	ownedByState = false;
@@ -76,11 +76,44 @@ Player::Player()
 
 Player::~Player() = default;
 
-void Player::Land() {
-	// the floor contact persists while standing: ignore it while still going up from a jump
-	if (!jumping || GetVelocity().getY() <= 0.0f) {
+// Ground: a short ray down from the body (touching the side of a crate must not count)
+void Player::ProbeGround(float dt) {
+	ground = nullptr;
+	heightAboveGround = 1000;
+	if (world == nullptr) {
+		return;
+	}
+	const btVector3 centre = GetWorldPosition();
+	const float halfHeight = 6.0f;
+	RayHit best;
+	bool found = false;
+	// centre and four corners of the feet, so ledges hold the player up to its edge
+	const btVector3 offsets[5] = {btVector3(0, 0, 0), btVector3(3, 0, 3), btVector3(-3, 0, 3), btVector3(3, 0, -3), btVector3(-3, 0, -3)};
+	for (const btVector3& o : offsets) {
+		RayHit hit;
+		if (world->Raycast(centre + o, centre + o - btVector3(0, 200, 0), Config::LAYER_FLOOR | Config::LAYER_WALL, hit, this)) {
+			if (!found || hit.fraction < best.fraction) {
+				best = hit;
+				found = true;
+			}
+		}
+	}
+	if (!found) {
+		return;
+	}
+	heightAboveGround = (centre.y() - best.point.y()) - halfHeight;
+	const bool rising = jumping && GetVelocity().getY() > 0.5f;
+	if (heightAboveGround < 0.9f && !rising) {
 		timeSinceGrounded = 0;
 		jumping = false;
+		ground = best.object;
+		// carried by moving platforms
+		if (auto* platform = ground ? ground->As<MovingPlatform>() : nullptr) {
+			btVector3 delta = platform->FrameDelta();
+			if (delta.length2() > 0) {
+				Translate(delta);
+			}
+		}
 	}
 }
 
@@ -90,19 +123,49 @@ void Player::Update(float dt) {
 	}
 
 	timeSinceGrounded += dt;
+	timeSinceHurt += dt;
 	invulnerableTimer.Update(dt);
 	knockback.Update(dt);
-	dash.Update(dt);
+	dodgeCooldown -= dt;
+	dodgeGrace -= dt;
+	plungeRecover -= dt;
 
-	ReadInput(dt);
-	UpdateAttack(dt);
-	UpdateMovement(dt);
-	UpdateAnimation(dt);
+	ProbeGround(dt);
+	if (dead) {
+		UpdateDeath(dt);
+	} else {
+		ReadInput(dt);
+		if (plunging) {
+			UpdatePlunge(dt);
+		} else {
+			UpdateDodge(dt);
+			if (dodgeTime <= 0) {
+				UpdateAttack(dt);
+				UpdateMovement(dt);
+				UpdateAnimation(dt);
+			}
+		}
+	}
 
 	entity.position = Maths::BulletToGlm(GetInterpolatedPosition()); // smooth between physics steps
 	entity.position.y -= 7.5; // box centre to feet
 	entity.rotation = playerRot;
+	if (dodgeTime > 0) {
+		entity.rotation.x += 18.0f; // leans into the dodge
+	}
 	entity.Update(dt);
+
+	// red flash when hurt, then a flicker while invulnerable
+	float flash = std::max(0.0f, 1.0f - timeSinceHurt / 0.15f);
+	if (flash > 0) {
+		entity.tint = glm::vec4(1.0f, 0.1f, 0.05f, 0.7f * flash);
+	} else if (invulnerableTimer.IsInCooldown() && !dead && std::fmod(timeSinceHurt, 0.16f) < 0.08f) {
+		entity.tint = glm::vec4(1.0f, 1.0f, 1.0f, 0.25f);
+	} else if (dodgeTime > 0) {
+		entity.tint = glm::vec4(0.6f, 0.8f, 1.0f, 0.25f);
+	} else {
+		entity.tint = glm::vec4(0);
+	}
 
 	if (limitZ != glm::vec2(0, 0) && limitX != glm::vec2(0, 0)) {
 		btVector3 p = GetWorldPosition();
@@ -153,6 +216,7 @@ void Player::ReadInput(float dt) {
 	}
 
 	attackPressed = in.KeyPress(SDLK_k) || in.KeyPress(SDLK_j) || in.MousePress(SDL_BUTTON_LEFT) || in.ControllerButtonPress(X360_X);
+	dodgePressed = in.KeyPress(SDLK_l) || in.MousePress(SDL_BUTTON_RIGHT) || in.ControllerButtonPress(X360_B);
 }
 
 float Player::MoveAmount() const {
@@ -161,7 +225,7 @@ float Player::MoveAmount() const {
 
 void Player::UpdateMovement(float dt) {
 	// knockback and dash move the body with an impulse: let it play out
-	const bool externalMotion = knockback.IsInCooldown() || dash.IsInCooldown();
+	const bool externalMotion = knockback.IsInCooldown();
 
 	// camera-relative direction on the ground
 	glm::vec3 camForward = glm::normalize(glm::vec3(cameraForward.x, 0, cameraForward.z));
@@ -204,7 +268,7 @@ void Player::UpdateMovement(float dt) {
 
 	// jump: buffered press + coyote time
 	float vy = v.y();
-	if (jumpBuffer > 0 && Grounded() && attackIndex == 0 && !externalMotion) {
+	if (jumpBuffer > 0 && Grounded() && attackIndex == 0 && !externalMotion && plungeRecover <= 0) {
 		vy = std::sqrt(2.0f * 98.0f * jumpHeight);
 		jumping = true;
 		jumpTime = 0;
@@ -294,7 +358,11 @@ void Player::UpdateAttack(float dt) {
 		attackActive = false;
 	}
 
-	if (attackPressed) {
+	if (attackPressed && !Grounded() && heightAboveGround > PlayerTuning::PLUNGE_MIN_HEIGHT && attackIndex == 0) {
+		StartPlunge();
+		return;
+	}
+	if (attackPressed && plungeRecover <= 0) {
 		if (attackIndex == 0) {
 			StartAttack(1);
 		} else {
@@ -337,9 +405,14 @@ void Player::OnAttackOverlap(PhysicsObject* target) {
 	}
 
 	if (auto* enemy = target->As<Enemy>()) {
-		enemy->ReceiveDamage(ENEMY_DAMAGE_PER_HIT);
+		if (enemy->IsDying()) {
+			return;
+		}
+		enemy->ReceiveDamage(PlayerTuning::SWORD_DAMAGE);
 	} else if (auto* boss = target->As<Boss>()) {
-		boss->ReceiveDamage(BOSS_DAMAGE_PER_HIT);
+		if (!boss->OnSwordHit()) {
+			return; // glances off: only a stunned King can be cut
+		}
 	} else {
 		return;
 	}
@@ -347,23 +420,6 @@ void Player::OnAttackOverlap(PhysicsObject* target) {
 	// impact feedback
 	Game::GetInstance()->HitStop(0.06f);
 	hitConfirm = true;
-}
-
-void Player::OnCollision(PhysicsObject* other) {
-	if (other->GetLayer() == Config::LAYER_FLOOR) {
-		Land();
-	} else if (other->Is<Enemy>() || other->Is<Boss>()) {
-		LoseHP(10, other->GetWorldPosition());
-	} else if (auto* hitbox = other->As<Hitbox>(); hitbox && hitbox->owner != this) {
-		// an enemy's attack box: it hurts only while the enemy is attacking
-		auto* enemy = hitbox->owner ? hitbox->owner->As<Enemy>() : nullptr;
-		if (enemy && !enemy->Remove() && enemy->entity->currentAnimation == "AttackDuplo") {
-			LoseHP(enemy->damage, enemy->GetWorldPosition());
-		}
-	} else if (auto* projectile = dynamic_cast<Projectile*>(other); projectile && !projectile->IsReflected()) {
-		// (it used to take HP when a projectile touched anything, even far from the player)
-		LoseHP(10, other->GetWorldPosition());
-	}
 }
 
 void Player::ResetForNewLevel(btVector3 spawn) {
@@ -380,6 +436,18 @@ void Player::ResetForNewLevel(btVector3 spawn) {
 	locomotion = "Idle";
 	entity.ChangeAnimation("Idle", true);
 	limitX = limitZ = glm::vec2(0);
+	dead = false;
+	deathTime = 0;
+	playerRot.x = -90;
+	plunging = false;
+	plungeRecover = 0;
+	dodgeTime = 0;
+	dodgeGrace = 0;
+	timeSinceHurt = 10;
+	knockback.SetCooldown(PlayerTuning::HURT_STAGGER);
+	invulnerableTimer.SetCooldown(PlayerTuning::HURT_INVULNERABLE);
+	invulnerableTimer.Reset();
+	entity.tint = glm::vec4(0);
 }
 
 void Player::SetAnimation(const std::string& name, bool loops, float blend) {
@@ -389,8 +457,8 @@ void Player::SetAnimation(const std::string& name, bool loops, float blend) {
 }
 
 void Player::UpdateAnimation(float dt) {
-	if (attackIndex != 0) {
-		return; // the attack drives the animation
+	if (attackIndex != 0 || plungeRecover > 0) {
+		return; // the attack (or the plunge landing) drives the animation
 	}
 
 	const float speed = glm::length(horizontalVelocity);
@@ -466,9 +534,22 @@ int Player::GetMaxHP() {
 	return maxHP;
 }
 
-void Player::LoseHP(int hpLoss, btVector3 origin) {
-	if (invulnerableTimer.IsInCooldown()) {
-		return;
+bool Player::LoseHP(int hpLoss, btVector3 origin) {
+	if (dead || invulnerableTimer.IsInCooldown() || dodgeGrace > 0) {
+		return false;
+	}
+
+	timeSinceHurt = 0;
+	invulnerableTimer.Reset();
+	hp = std::max(0, hp - hpLoss);
+	attackIndex = 0; // getting hit interrupts the swing
+	attackActive = attackQueued = false;
+	plunging = false;
+	if (hp <= 0) {
+		dead = true;
+		deathTime = 0;
+		SetVelocity(btVector3(0, GetVelocity().y(), 0));
+		return true;
 	}
 
 	knockback.Reset();
@@ -476,16 +557,115 @@ void Player::LoseHP(int hpLoss, btVector3 origin) {
 	btVector3 direction = GetWorldPosition() - origin;
 	direction.setY(0);
 	direction = direction.length2() > 1e-6f ? direction.normalized() : Maths::GlmToBullet(-getForwardVector());
-	direction.setY(0.5f);
-	SetVelocity(btVector3(0, 0, 0));
-	ApplyForce(direction * 3500);
-	invulnerableTimer.Reset();
-	hp = std::max(0, hp - hpLoss);
+	SetVelocity(direction * 45.0f + btVector3(0, 22, 0));
+	return true;
 }
 
-void Player::Dash() {
-	if (!dash.IsInCooldown()) {
-		ApplyForce(Maths::GlmToBullet(getForwardVector() * 10000.0f));
-		dash.Reset();
+void Player::Heal(int amount) {
+	hp = std::min(maxHP, hp + amount);
+}
+
+void Player::UpdateDeath(float dt) {
+	// falls over (the model stands up with a -90 degree turn: back to 0 lies it down)
+	deathTime += dt;
+	float t = glm::clamp(deathTime / 0.7f, 0.0f, 1.0f);
+	playerRot.x = -90.0f + 75.0f * t * t;
+	SetAnimation("Idle", true, 0.2f);
+	entity.playbackSpeed = std::max(0.0f, 1.0f - t);
+	btVector3 v = GetVelocity();
+	SetVelocity(btVector3(v.x() * 0.9f, v.y(), v.z() * 0.9f));
+}
+
+void Player::Revive(btVector3 spawn) {
+	ResetForNewLevel(spawn);
+}
+
+void Player::Teleport(btVector3 position) {
+	SetPosition(position);
+	SetVelocity(btVector3(0, 0, 0));
+	horizontalVelocity = lungeVelocity = glm::vec3(0);
+	plunging = false;
+	dodgeTime = 0;
+}
+
+void Player::UpdateDodge(float dt) {
+	if (dodgeTime > 0) {
+		dodgeTime -= dt;
+		float k = glm::clamp(dodgeTime / PlayerTuning::DODGE_TIME, 0.0f, 1.0f);
+		glm::vec3 v = dodgeDirection * PlayerTuning::DODGE_SPEED * (0.35f + 0.65f * k);
+		SetVelocity(btVector3(v.x, std::min(GetVelocity().y(), 0.0f), v.z));
+		horizontalVelocity = v;
+		if (dodgeTime <= 0) {
+			// keep some of the speed: the dodge flows into running
+			horizontalVelocity = dodgeDirection * runSpeed * 0.8f;
+			SetVelocity(btVector3(horizontalVelocity.x, GetVelocity().y(), horizontalVelocity.z));
+		}
+		return;
 	}
+	if (!dodgePressed || dodgeCooldown > 0 || knockback.IsInCooldown()) {
+		return;
+	}
+	glm::vec3 camForward = glm::normalize(glm::vec3(cameraForward.x, 0, cameraForward.z));
+	glm::vec3 dir = camForward * moveInput.y + glm::vec3(-camForward.z, 0, camForward.x) * moveInput.x;
+	dodgeDirection = glm::length(dir) > 0.1f ? glm::normalize(dir) : getForwardVector();
+	playerRot.z = glm::degrees(std::atan2(dodgeDirection.x, dodgeDirection.z));
+	dodgeTime = PlayerTuning::DODGE_TIME;
+	dodgeCooldown = PlayerTuning::DODGE_COOLDOWN;
+	dodgeGrace = PlayerTuning::DODGE_INVULNERABLE; // a little longer than the dash itself
+	attackIndex = 0;
+	attackActive = attackQueued = false;
+	SetAnimation("Sprint", true, 0.05f);
+	entity.playbackSpeed = 3.2f;
+	swordSounds[rand() % 6]->Play();
+}
+
+void Player::StartPlunge() {
+	plunging = true;
+	attackIndex = 0;
+	attackActive = false;
+	entity.ChangeAnimation("AtackDouble", false, 0.05f);
+	entity.time = entity.AnimationDuration() * 0.45f; // the downward swing
+	entity.playbackSpeed = 0.15f;
+	horizontalVelocity = glm::vec3(0);
+	SetVelocity(btVector3(0, -PlayerTuning::PLUNGE_SPEED, 0));
+	attackScreams[rand() % 10]->Play();
+}
+
+void Player::UpdatePlunge(float dt) {
+	SetVelocity(btVector3(0, -PlayerTuning::PLUNGE_SPEED, 0));
+	if (!Grounded() && heightAboveGround > 0.9f) {
+		return;
+	}
+	plunging = false;
+	plungeRecover = 0.3f;
+	glm::vec3 me = Maths::BulletToGlm(GetWorldPosition());
+	plungeImpact = true;
+	plungeImpactAt = me - glm::vec3(0, 6, 0);
+	swordSounds[rand() % 6]->Play();
+	if (State* state = Game::GetInstance()->GetState()) {
+		for (GameObject* go : state->GetGameObjects()) {
+			auto* obj = go->As<PhysicsObject>();
+			if (obj == nullptr || obj->Remove()) {
+				continue;
+			}
+			glm::vec3 to = Maths::BulletToGlm(obj->GetWorldPosition()) - me;
+			to.y = 0;
+			if (glm::length(to) > PlayerTuning::PLUNGE_RADIUS) {
+				continue;
+			}
+			if (auto* enemy = obj->As<Enemy>(); enemy && !enemy->IsDying()) {
+				enemy->ReceiveDamage(PlayerTuning::PLUNGE_DAMAGE);
+				hitConfirm = true;
+			} else if (auto* boss = obj->As<Boss>()) {
+				if (boss->OnSwordHit()) {
+					hitConfirm = true;
+				}
+			}
+		}
+	}
+	if (hitConfirm) {
+		Game::GetInstance()->HitStop(0.08f);
+	}
+	SetAnimation("Standing", false, 0.1f);
+	entity.playbackSpeed = 2.0f;
 }

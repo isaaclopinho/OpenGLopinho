@@ -15,6 +15,13 @@
 #include "BulletDebugDrawer.h"
 #include "PhysicsObject.h"
 
+struct RayHit {
+	PhysicsObject* object = nullptr;
+	btVector3 point;
+	btVector3 normal;
+	float fraction = 1; // 0 at the start of the ray, 1 at its end
+};
+
 class PhysicsWorld {
 public:
 	PhysicsWorld();
@@ -28,6 +35,8 @@ public:
 	void RemovePhysicsObject(PhysicsObject* obj);
 	void AddRigidBody(btRigidBody* body);
 	void RemoveRigidBody(btRigidBody* body);
+	// Closest body on the segment whose layer is in mask (ignore: skipped, e.g. the caster)
+	bool Raycast(const btVector3& from, const btVector3& to, int mask, RayHit& hit, const PhysicsObject* ignore = nullptr) const;
 
 private:
 	BulletDebugDrawer* debugDrawer;
