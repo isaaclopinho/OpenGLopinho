@@ -47,7 +47,8 @@ public:
 	//std::vector<glm::mat4> GetBoneFinalTransforms();
 	std::unordered_map<std::string, aiAnimation*> animationMap;
 
-	void GetTransforms(std::string animationName, std::vector<glm::mat4>& result, float currentTime, bool repeat);
+	void GetTransforms(const std::string& animationName, std::vector<glm::mat4>& result, float currentTime, bool repeat);
+	float GetAnimationDuration(const std::string& animationName) const; // seconds, 0 if there is no such animation
 	
 	const aiScene* mpScene;
 	std::unordered_map<std::string, unsigned int> boneMapping;

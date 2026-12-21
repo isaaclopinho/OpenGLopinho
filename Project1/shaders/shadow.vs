@@ -13,7 +13,8 @@ void main(void){
 
 	mat4 BoneTransform = mat4(1.0);
 	
-	if(animated == 1){
+	// vertices without bone weights stay as modelled (a zero matrix sent them to infinity)
+	if(animated == 1 && (pesos[0] + pesos[1] + pesos[2] + pesos[3]) > 0.0){
 		BoneTransform = gBones[BoneIDs[0]] * pesos[0];
 		BoneTransform += gBones[BoneIDs[1]] * pesos[1];
 		BoneTransform += gBones[BoneIDs[2]] * pesos[2];

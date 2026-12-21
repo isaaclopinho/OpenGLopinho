@@ -61,14 +61,16 @@ bool Mesh::LoadMesh(const std::string filename)
 	glGenBuffers(NUMOFVBS, mBuffers);
 
 	bool ret = false;
+	// LimitBoneWeights: the shaders take 4 bones per vertex; the code used to drop the
+	// extra weights in file order instead of keeping the strongest ones
 	mpScene = Loader::LoadScene(filename, aiProcess_Triangulate 
-		| aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices | aiProcess_FlipUVs);
+		| aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices | aiProcess_FlipUVs | aiProcess_LimitBoneWeights);
 	/*aiImportFile(filename.c_str(), aiProcess_Triangulate
 	| aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices);*/
 
 	if (mpScene != nullptr) {
 		aiMatrix4x4 global = mpScene->mRootNode->mTransformation;
-		mGlobalInverseTransform = Maths::Mat4FromAiMat4(global.Inverse());
+		mGlobalInverseTransform = glm::transpose(Maths::Mat4FromAiMat4(global.Inverse())); // see BuildSkeleton
 
 		ret = InitFromScene(mpScene, filename);
 	}
@@ -220,6 +222,8 @@ bool Mesh::InitFromScene(const aiScene * pScene, const std::string filename)
 		auxIDs.emplace_back(bone.IDs[3]);
 
 		float normalize = bone.weights[0] + bone.weights[1] + bone.weights[2] + bone.weights[3];
+		if (normalize == 0)
+			normalize = 1; // no bones: keep the weights at 0 (not NaN); the shaders leave it unskinned
 
 		auxWeights.emplace_back(bone.weights[0] / normalize);
 		auxWeights.emplace_back(bone.weights[1] / normalize);
@@ -578,7 +582,10 @@ void Mesh::BuildSkeleton()
 		entry.name = node->mName.C_Str();
 		auto bone = boneMapping.find(entry.name);
 		entry.bone = bone != boneMapping.end() ? (int)bone->second : -1;
-		entry.bindTransform = Maths::Mat4FromAiMat4(node->mTransformation);
+		// Mat4FromAiMat4 gives the transpose of assimp's (row-major) matrix: transpose back,
+		// as done for the bone offsets (used as is, a node's translation ended up in the
+		// bottom row; harmless only for nodes without translation)
+		entry.bindTransform = glm::transpose(Maths::Mat4FromAiMat4(node->mTransformation));
 		skeleton.push_back(std::move(entry));
 
 		const int index = (int)skeleton.size() - 1;
@@ -655,7 +662,13 @@ void Mesh::BoneTransform(float timeInSeconds, std::vector<glm::mat4>& transforms
 	ComputeBoneTransforms(animation, ChannelsPerNode(animation), timeInSeconds, transforms, globals);
 }
 
-void Mesh::GetTransforms(std::string animationName, std::vector<glm::mat4>& result, float currentTime, bool repeat)
+float Mesh::GetAnimationDuration(const std::string& animationName) const
+{
+	auto it = animationMap.find(animationName);
+	return it != animationMap.end() ? (float)it->second->mDuration : 0.0f;
+}
+
+void Mesh::GetTransforms(const std::string& animationName, std::vector<glm::mat4>& result, float currentTime, bool repeat)
 {
 //    if(!animated){
 //        result.clear();
@@ -674,9 +687,8 @@ void Mesh::GetTransforms(std::string animationName, std::vector<glm::mat4>& resu
 		currentTime = fmod(currentTime, animationDuration);
 	}
 
-	int index = (nOfFrames * currentTime) / animationDuration;
-	if (currentTime > animationDuration)
-		index = nOfFrames - 1;
+	int index = (int)((nOfFrames * currentTime) / animationDuration);
+	index = std::clamp(index, 0, nOfFrames - 1); // currentTime == duration used to read past the end
 
 	result = cachedTransformations[animationName][index];
 }

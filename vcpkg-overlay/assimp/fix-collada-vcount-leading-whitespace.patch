@@ -1,0 +1,12 @@
+--- a/code/AssetLib/Collada/ColladaParser.cpp
++++ b/code/AssetLib/Collada/ColladaParser.cpp
+@@ -253,6 +253,9 @@
+     const char *text = stdText.c_str();
+     const char *end = text + stdText.size();
+     size_t numWeights = 0;
++    // skip leading whitespace (e.g. "<vcount> 2 3 ..."): strtoul10 would read it as 0
++    // and shift every vertex's weights by one
++    SkipSpacesAndLineEnd(&text, end);
+     for (auto it = pController.mWeightCounts.begin(); it != pController.mWeightCounts.end(); ++it) {
+         if (*text == 0) {
+             throw DeadlyImportError("Out of data while reading <vcount>");

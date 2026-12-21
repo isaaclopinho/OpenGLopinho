@@ -20,6 +20,8 @@ std::unordered_map<std::string, Mesh*> Loader::modelsMap;
 // assimp gave for Collada. Current assimp gives milliseconds (1000 ticks/s), which
 // made durations 1000x too long (and the precomputed frames 1000x too many).
 // Convert every animation to seconds.
+// (Some clips, e.g. hans.dae's Run and Sprint, also have keys at negative times: that part
+// is a held pose before the cycle, and the game plays [0, duration], which is the cycle.)
 static void AnimationsToSeconds(const aiScene* scene)
 {
 	for (unsigned int a = 0; a < scene->mNumAnimations; a++) {
