@@ -28,6 +28,10 @@ Game::Game(std::string title, int width, int height) : dt(0), frameStart(SDL_Get
 		//SDL_GetError());
 	}
 
+	// The videos are drawn with this SDL renderer on the same window the game draws on
+	// with OpenGL. Windows' default (Direct3D) stops showing once OpenGL has presented
+	// a frame on some GPUs (the video after the menu froze on NVIDIA), so use OpenGL.
+	SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengl");
 	if ((renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED)) != nullptr) {
 		std::cout << SDL_GetError() << std::endl;
 	}

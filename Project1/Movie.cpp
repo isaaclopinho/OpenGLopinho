@@ -75,6 +75,8 @@ void Movie::queue_audio(const THEORAPLAY_AudioPacket *audio) {
 
 
 void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* renderer) {
+	// The SDL renderer uses its own OpenGL context: give the game's back at the end
+	SDL_GLContext gameContext = SDL_GL_GetCurrentContext();
 	
 	THEORAPLAY_Decoder *decoder = THEORAPLAY_startDecodeFile(fname, 30, THEORAPLAY_VIDFMT_IYUV);
 	const THEORAPLAY_VideoFrame *video = nullptr;
@@ -232,6 +234,8 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 		SDL_free((void *)item);
 	}
 	ResetVars();
+	if (gameContext)
+		SDL_GL_MakeCurrent(screen, gameContext);
 
 
 	/*SDL_Quit();*/
