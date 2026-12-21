@@ -22,6 +22,10 @@ private:
 	GLint location_viewPos;
 	GLint location_shadowMap;
 	GLint location_lightSpaceMatrix;
+	GLint location_normalMatrix;
+	GLint location_receiveShadows;
+	GLint location_numPointLights;
+	GLint location_pointLightRange[NLIGHT];
 
 	GLint location_dirLightDirection;
 	GLint location_dirLightAmbient;
@@ -65,6 +69,9 @@ public:
 	void lightSpace(glm::mat4 light);
 	void loadViewPos(glm::vec3 cameraPos);
 	void loadTransformationMatrix(glm::mat4 matrix);
+	void loadNormalMatrix(const glm::mat3& matrix);
+	void loadReceiveShadows(bool receive);
+	void SetPointLightCount(int count);
 	void loadProjectionMatrix(glm::mat4 matrix);
 	void loadViewMatrix(Camera camera);
 	void usingShadow(int us);

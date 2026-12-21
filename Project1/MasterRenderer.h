@@ -29,6 +29,7 @@ public:
 	float it = 1.0f;
 
 	bool usingShadow;
+	std::vector<Entity*> visibleEntities; // entities that passed the frustum test this frame
 
 	std::unordered_map<ParticleTexture, std::vector<Particle>> particless;
 

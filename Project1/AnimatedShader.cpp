@@ -37,6 +37,9 @@ void AnimatedShader::getAllUniformLocations() {
 	location_normalMap = ShaderProgram::getUniformLocation("normalMap");
 	location_shadowMap = ShaderProgram::getUniformLocation("shadowMap");
 	location_lightSpaceMatrix = ShaderProgram::getUniformLocation("lightSpaceMatrix");
+	location_normalMatrix = ShaderProgram::getUniformLocation("normalMatrix");
+	location_receiveShadows = ShaderProgram::getUniformLocation("receiveShadows");
+	location_numPointLights = ShaderProgram::getUniformLocation("numPointLights");
 
 	location_viewPos = ShaderProgram::getUniformLocation("viewPos");
 
@@ -69,6 +72,7 @@ void AnimatedShader::getAllUniformLocations() {
 		location_pointLightConstant[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].constant");
 		location_pointLightLinear[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].linear");
 		location_pointLightQuadratic[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].quadratic");
+		location_pointLightRange[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].range");
 
 		location_pointLightAmbient[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].ambient");
 		location_pointLightDiffuse[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].diffuse");
@@ -127,6 +131,14 @@ void AnimatedShader::SetPointLightProperties(int i, glm::vec3 pos, glm::vec3 amb
 	ShaderProgram::loadFloat(location_pointLightConstant[i], K.x);
 	ShaderProgram::loadFloat(location_pointLightLinear[i], K.y);
 	ShaderProgram::loadFloat(location_pointLightQuadratic[i], K.z);
+	// distance where the light's strongest channel falls under 1/256 (invisible):
+	// solve quadratic*d^2 + linear*d + constant = 256 * brightest
+	const float brightest = std::max({ ambient.x, ambient.y, ambient.z, diffuse.x, diffuse.y, diffuse.z, specular.x, specular.y, specular.z });
+	const float c = K.x - 256.0f * brightest;
+	float range = 0.0f;
+	if (brightest > 0.0f)
+		range = K.z > 0.0f ? (-K.y + std::sqrt(K.y * K.y - 4.0f * K.z * c)) / (2.0f * K.z) : (K.y > 0.0f ? -c / K.y : 1e9f);
+	ShaderProgram::loadFloat(location_pointLightRange[i], range);
 	ShaderProgram::loadVector(location_pointLightPosition[i], pos);
 	ShaderProgram::loadVector(location_pointLightAmbient[i], ambient);
 	ShaderProgram::loadVector(location_pointLightDiffuse[i], diffuse);
@@ -176,6 +188,21 @@ void AnimatedShader::loadViewPos(glm::vec3 cameraPos)
 void AnimatedShader::loadTransformationMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_transformationMatrix, matrix);
+}
+
+void AnimatedShader::loadNormalMatrix(const glm::mat3& matrix)
+{
+	glUniformMatrix3fv(location_normalMatrix, 1, GL_FALSE, glm::value_ptr(matrix));
+}
+
+void AnimatedShader::loadReceiveShadows(bool receive)
+{
+	ShaderProgram::loadInt(location_receiveShadows, receive ? 1 : 0);
+}
+
+void AnimatedShader::SetPointLightCount(int count)
+{
+	ShaderProgram::loadInt(location_numPointLights, count);
 }
 
 void AnimatedShader::loadProjectionMatrix(glm::mat4 matrix)

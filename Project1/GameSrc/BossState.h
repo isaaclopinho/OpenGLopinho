@@ -92,7 +92,7 @@ public:
     PhysicsWorld phyWorld;
     Boss* boss;
     
-    BossState() : sfb(4096,4096), phyWorld(){
+    BossState() : sfb(2048,2048), phyWorld(){
 		MasterRenderer::GetInstance().resetParticles();
         //Shadows and PostProcessing
         fbo = new Fbo(Game::GetInstance()->WIDTH, Game::GetInstance()->HEIGHT);
@@ -284,6 +284,7 @@ public:
             gameObject->Render();
         }
         
+        sfb.Update(player->entity.position, direct.direction, camera.GroundForward()); // shadow area follows the player
         sfb.renderSceneOnBuffer();
         sfb.bindShadowMap();
         fbo->bindFrameBuffer(); //comentar pra rodar no mac

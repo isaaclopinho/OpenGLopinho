@@ -116,7 +116,7 @@ public:
     PhysicsWorld phyWorld;
     
     
-	LevelState() : sfb(4096*3,4096*3), phyWorld(){
+	LevelState() : sfb(2048,2048), phyWorld(){
 		ParticleTexture *pt = new ParticleTexture(Loader::LoadTexture("res/smoke.png"), 8 , false);
 		ps = new ParticleSystem(*pt, 3, 12, 0.1f, 8);
 		ps->type = 1;
@@ -522,6 +522,7 @@ public:
 			gameObject->Render();
 		}
         
+sfb.Update(player->entity.position, direct.direction, camera.GroundForward()); // shadow area follows the player
 		sfb.renderSceneOnBuffer();
 		sfb.bindShadowMap();
         fbo->bindFrameBuffer(); //comentar pra rodar no mac

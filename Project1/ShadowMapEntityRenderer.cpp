@@ -1,13 +1,24 @@
 #include "ShadowMapEntityRenderer.h"
 
 
-void ShadowMapEntityRenderer::render(std::vector<Entity*> entities)
+void ShadowMapEntityRenderer::render(const std::vector<Entity*>& entities)
 {
 	shader->start();
 
 	bindAttributes();
 
 	for (auto entity : entities) {
+		// skip what can't cast into the shadow map: bounding sphere vs the light's ortho box
+		// (in clip space x and y are within [-1, 1]; ortho keeps sizes, so scale the radius
+		// by the projection's x/y scale)
+		const glm::vec4 c = projectionViewMatrix * glm::vec4(entity->position, 1.0f);
+		const float maxScale = std::max(std::abs(entity->scale.x), std::max(std::abs(entity->scale.y), std::abs(entity->scale.z)));
+		const float radius = entity->GetMesh()->boundingRadius * maxScale;
+		const float rx = radius * glm::length(glm::vec3(projectionViewMatrix[0][0], projectionViewMatrix[1][0], projectionViewMatrix[2][0]));
+		const float ry = radius * glm::length(glm::vec3(projectionViewMatrix[0][1], projectionViewMatrix[1][1], projectionViewMatrix[2][1]));
+		if (std::abs(c.x) > 1.0f + rx || std::abs(c.y) > 1.0f + ry)
+			continue;
+
 		prepareInstance(entity);
 
 		entity->GetMesh()->Render();

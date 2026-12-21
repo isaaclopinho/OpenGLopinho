@@ -9,8 +9,6 @@ layout (location = 4) in vec4 pesos;
 out vec3 FragPos;
 out vec3 Normal;
 out vec2 TexCoords;
-out vec4 ShadowCoord;
-out vec4 FragPosLightSpace;
 
 const int MAX_BONES = 100;
 
@@ -18,7 +16,7 @@ uniform mat4 model;
 uniform mat4 projection;
 uniform mat4 view;
 
-uniform mat4 lightSpaceMatrix;
+uniform mat3 normalMatrix; // transpose(inverse(mat3(model))), computed once per object on the CPU
 
 uniform mat4 gBones[MAX_BONES];
 uniform int animated;
@@ -38,9 +36,8 @@ void main(void) {
 	vec4 transform = BoneTransform * vec4(aPos, 1.0);
 
 	FragPos = vec3(model * transform);
-    	Normal = mat3(transpose(inverse(model))) * aNormal;  
+    	Normal = normalMatrix * aNormal;
     	TexCoords = aTexCoords;
-   	FragPosLightSpace = lightSpaceMatrix * vec4(FragPos, 1.0);
     	gl_Position = projection * view * vec4(FragPos,1.0);
 
 

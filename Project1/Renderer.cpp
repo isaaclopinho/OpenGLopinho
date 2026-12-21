@@ -394,6 +394,10 @@ void Renderer::prepareInstance(Entity * go)
 {
 	glm::mat4 transformationMatrix = Maths::createTransformationMatrix(go->position, go->rotation, go->scale);
 	shader->loadTransformationMatrix(transformationMatrix);
+	shader->loadNormalMatrix(glm::transpose(glm::inverse(glm::mat3(transformationMatrix))));
+	// characters (animated meshes) cast shadows but don't receive them: with the near-vertical
+	// sun their own self-shadowing turned them almost black (the boss level has no ambient light)
+	shader->loadReceiveShadows(!go->GetMesh()->animated);
 	shader->LoadBoolAnimated(go->GetMesh()->animated);
 	if (go->GetMesh()->animated)
 		shader->LoadBoneMatrices(go->transforms);

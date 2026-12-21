@@ -34,6 +34,9 @@ public:
 	void Render();
 	
 	int animated;
+	// radius of a sphere around the model's origin that holds every vertex (model space);
+	// used to skip objects outside the camera / shadow area
+	float boundingRadius = 0;
 
 	unsigned int NumBones() {
 		return mNumofBones;

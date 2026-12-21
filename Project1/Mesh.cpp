@@ -193,6 +193,11 @@ bool Mesh::InitFromScene(const aiScene * pScene, const std::string filename)
 		return false;
 	}
 
+	for (const glm::vec3& p : positions)
+		boundingRadius = std::max(boundingRadius, glm::length(p));
+	if (animated)
+		boundingRadius *= 1.5f; // animation can move parts past the bind pose
+
 	LoadAnimations();
 
 	glBindBuffer(GL_ARRAY_BUFFER, mBuffers[POSVB]);

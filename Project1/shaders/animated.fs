@@ -22,6 +22,7 @@ struct PointLight {
     float constant;
     float linear;
     float quadratic;  
+    float range; // past this distance the light adds nothing visible
 
     vec3 ambient;
     vec3 diffuse;
@@ -47,28 +48,29 @@ struct SpotLight {
 in vec3 FragPos;  
 in vec3 Normal;  
 in vec2 TexCoords;
-in vec4 ShadowCoord; 
-in vec4 FragPosLightSpace;
 
 uniform DirLight dirLight;
 #define NR_POINT_LIGHTS 24
 uniform PointLight pointLights[NR_POINT_LIGHTS];
+uniform int numPointLights; // active lights, packed at the start of the array
 uniform SpotLight light;
 uniform int usingShadow;
+uniform int receiveShadows; // 0 for characters: they cast shadows but are lit as before
 
 uniform vec3 viewPos;
 uniform Material material;
 uniform sampler2D normalMap;
-uniform sampler2D shadowMap;
+uniform sampler2DShadow shadowMap; // depth compared in hardware
+uniform mat4 lightSpaceMatrix;
 
 uniform float it;
 
 
-vec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir);
-vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir);
+vec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir, vec3 albedo, vec3 specColor);
+vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 albedo, vec3 specColor);
 vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir);
 vec3 getNormalFromMap();
-float ShadowCalculation(vec4 fragPosLightSpace);
+float ShadowCalculation();
 
 void main()
 {      
@@ -76,10 +78,12 @@ void main()
    	vec3 norm = getNormalFromMap();
     	vec3 viewDir = normalize(viewPos - FragPos);
 
-   	vec3 result = CalcDirLight(dirLight, norm, viewDir);
-   
-    	for(int i = 0; i < NR_POINT_LIGHTS; i++)
-        	result += CalcPointLight(pointLights[i], norm, FragPos, viewDir);   		
+	vec3 albedo = texture(material.diffuse, TexCoords).rgb;
+	vec3 specColor = texture(material.specular, TexCoords).rgb;
+
+	vec3 result = CalcDirLight(dirLight, norm, viewDir, albedo, specColor);
+	for(int i = 0; i < numPointLights; i++)
+		result += CalcPointLight(pointLights[i], norm, FragPos, viewDir, albedo, specColor);
 
     	//result += CalcSpotLight(light, norm, FragPos, viewDir);    
     
@@ -90,56 +94,42 @@ void main()
 	FragColor = vec4(result,1);
 }
 
-vec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir){
-	
-	vec3 color = texture(material.diffuse, TexCoords).rgb;
+vec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir, vec3 albedo, vec3 specColor){
 
-	vec3 lightColor = vec3(1.0);
-
-    	vec3 lightDir = normalize(light.direction);    
-
-   	float diff = max(dot(normal, lightDir), 0.0);
-
-    	vec3 reflectDir = reflect(-lightDir, normal);
-    
+	vec3 lightDir = normalize(light.direction);
+	float diff = max(dot(normal, lightDir), 0.0);
+	vec3 reflectDir = reflect(-lightDir, normal);
 	float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
-    
-    	vec3 ambient = light.ambient * vec3(texture(material.diffuse, TexCoords));
-   	vec3 diffuse = light.diffuse * diff * vec3(texture(material.diffuse, TexCoords));
-    	vec3 specular = light.specular * spec * vec3(texture(material.specular, TexCoords));
-    	
 
-  	if(usingShadow == 1){
-		float shadow = ShadowCalculation(FragPosLightSpace);       
-    		vec3 lighting = (ambient + (it - shadow) * (diff * lightColor)) * color; 
+	vec3 ambient = light.ambient * albedo;
+	vec3 diffuse = light.diffuse * diff * albedo;
+	vec3 specular = light.specular * spec * specColor;
 
-    		return lighting + specular;
+	if(usingShadow == 1){
+		// 'it' scales the sun's direct light in levels with shadows; in shadow only the
+		// ambient light (and the specular highlight, as before) remains; the old formula,
+		// (it - shadow), went negative. Lit areas look exactly as before.
+		float lit = receiveShadows == 1 ? 1.0 - ShadowCalculation() : 1.0;
+		return (ambient + it * lit * diff) * albedo + specular;
 	}
 
-	return ambient+diffuse+specular;
-	
+	return ambient + diffuse + specular;
 }
 
-vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir){
-	vec3 lightDir = normalize(light.position - fragPos);
-   
-    float diff = max(dot(normal, lightDir), 0.0);
-    
-    vec3 reflectDir = reflect(-lightDir, normal);
-    float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
-    
-    float distance = length(light.position - fragPos);
-    float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));    
-    
+vec3 CalcPointLight(PointLight light, vec3 normal, vec3 fragPos, vec3 viewDir, vec3 albedo, vec3 specColor){
+	vec3 toLight = light.position - fragPos;
+	float distance = length(toLight);
+	if (distance > light.range)
+		return vec3(0.0);
+	vec3 lightDir = toLight / distance;
 
-    vec3 ambient = light.ambient * vec3(texture(material.diffuse, TexCoords));
-    vec3 diffuse = light.diffuse * diff * vec3(texture(material.diffuse, TexCoords));
-    vec3 specular = light.specular * spec * vec3(texture(material.specular, TexCoords));
+	float diff = max(dot(normal, lightDir), 0.0);
+	vec3 reflectDir = reflect(-lightDir, normal);
+	float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
 
-    ambient *= attenuation;
-    diffuse *= attenuation;
-    specular *= attenuation;
-    return (ambient + diffuse + specular);
+	float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
+
+	return attenuation * ((light.ambient + light.diffuse * diff) * albedo + light.specular * spec * specColor);
 }
 
 vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir){
@@ -182,31 +172,26 @@ vec3 getNormalFromMap()
     return normalize(TBN * tangentNormal);
 }
 
-float ShadowCalculation(vec4 fragPosLightSpace){
+float ShadowCalculation(){
+	// look up a point pushed slightly along the surface normal: removes acne on surfaces
+	// at grazing angles without the large depth bias that detached shadows from objects
+	vec3 n = normalize(Normal);
+	float texelWorld = 2.0 / (length(vec3(lightSpaceMatrix[0][0], lightSpaceMatrix[1][0], lightSpaceMatrix[2][0])) * float(textureSize(shadowMap, 0).x));
+	vec4 lightClip = lightSpaceMatrix * vec4(FragPos + n * texelWorld * 1.5, 1.0);
+	vec3 projCoords = lightClip.xyz / lightClip.w;
 
-    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w;
-    projCoords = projCoords * 0.5 + 0.5;
-    float closestDepth = texture(shadowMap, projCoords.xy).r; 
-    float currentDepth = projCoords.z;
-    vec3 normal = getNormalFromMap();
+	// outside the area the map covers: lit, with a soft fade at its border
+	float edge = max(abs(projCoords.x), abs(projCoords.y));
+	if (edge >= 1.0 || projCoords.z > 1.0)
+		return 0.0;
+	projCoords = projCoords * 0.5 + 0.5;
 
-    vec3 lightDir = normalize(dirLight.direction);
-    float bias = max(0.05 * (1.0 - dot(normal, lightDir)), 0.005);
-    
-    float shadow = 0.0;
-    vec2 texelSize = 1.0 / textureSize(shadowMap, 0);
-    for(int x = -1; x <= 1; ++x)
-    {
-        for(int y = -1; y <= 1; ++y)
-        {
-            float pcfDepth = texture(shadowMap, projCoords.xy + vec2(x, y) * texelSize).r; 
-            shadow += currentDepth - bias > pcfDepth  ? 1.0 : 0.0;        
-        }    
-    }
-    shadow /= 9.0;
-    
-    if(projCoords.z > 1.0)
-        shadow = 0.0;
-        
-    return shadow;
+	vec2 texelSize = 1.0 / vec2(textureSize(shadowMap, 0));
+	float lit = 0.0;
+	for (int x = -1; x <= 1; ++x)
+		for (int y = -1; y <= 1; ++y)
+			lit += texture(shadowMap, vec3(projCoords.xy + vec2(x, y) * texelSize, projCoords.z));
+	float shadow = 1.0 - lit / 9.0;
+
+	return shadow * (1.0 - smoothstep(0.85, 1.0, edge));
 }

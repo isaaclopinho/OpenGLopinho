@@ -12,7 +12,7 @@ public:
 	glm::mat4 projectionViewMatrix;
 	ShadowShader * shader;
 
-	void render( std::vector<Entity*> entities);
+	void render(const std::vector<Entity*>& entities);
 	void bindAttributes();
 	void unbindAttributes();
 	void prepareInstance(Entity * entity);
