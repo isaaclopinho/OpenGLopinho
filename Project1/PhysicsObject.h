@@ -43,16 +43,23 @@ class PhysicsObject : public GameObject {
 public:
 
     Entity* entity;
+    // false when the entity belongs to someone else (the Player passes its own member)
+    bool ownsEntity = true;
 //    PhysicsObject() {}; // necessário?
     PhysicsObject(float mass, PhysicsShape shape, btVector3 inercia, Entity* e);
     PhysicsObject(float mass, PhysicsShape shape, btVector3 position, btVector3 rotation,
                   btVector3 scale, btVector3 inercia, Entity* e = nullptr);
     
-    ~PhysicsObject();
+    ~PhysicsObject() override;
     void Update(float dt) override;
     void Render() override;
     
     btVector3 getWorldPosition();
+    // Position to draw at: physics runs in fixed 1/60 s steps, and the motion state holds
+    // the transform interpolated to the present moment (smooth at any frame rate)
+    btVector3 getInterpolatedPosition();
+    // Called by the physics world for every object this one touches (once per frame)
+    virtual void OnCollision(PhysicsObject* other);
     btVector3 getWorldRotation();
     btTransform getWorldTransForm();
     btRigidBody* getPhysicsBody() {return _body;};

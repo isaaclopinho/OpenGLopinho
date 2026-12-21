@@ -212,7 +212,7 @@ public:
 					bloqueado = true;
 					break;
 				case 1:
-					exit(1);
+					Game::GetInstance()->RequestQuit();
 					break;
 				}
 			}
@@ -221,7 +221,7 @@ public:
 			time += dt;
 			timeFadeout += dt;
 
-			float t = timeFadeout / 2.0f;
+			float t = std::min(timeFadeout / 2.0f, 1.0f); // past 1 the gains below went negative
 
 			fireSource->SetGain((1 - t) * 10);
 			cicadaSource->SetGain((1 - t) * 10);

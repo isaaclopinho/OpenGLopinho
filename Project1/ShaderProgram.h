@@ -18,7 +18,8 @@ public:
 	virtual void bindAttributes() = 0;
 
 	ShaderProgram(std::string vertexFile, std::string fragmentFile);
-	~ShaderProgram();
+	virtual ~ShaderProgram(); // shaders are deleted through ShaderProgram pointers
+	void ReportShaderError(const std::string& what, const std::string& log);
 	GLuint LoadShader(std::string file, GLenum type);
 
 	void bindAttribute(GLuint attribute, std::string variableName);

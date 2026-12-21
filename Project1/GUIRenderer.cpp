@@ -23,7 +23,7 @@ GUIRenderer::GUIRenderer()
 
 }
 
-void GUIRenderer::render(std::vector<GUITexture> guis)
+void GUIRenderer::render(const std::vector<GUITexture>& guis)
 {
 	shader->start();
 	glEnable(GL_BLEND);
@@ -34,7 +34,7 @@ void GUIRenderer::render(std::vector<GUITexture> guis)
 
 	
 
-	for (auto & gui : guis) {
+	for (const auto & gui : guis) {
 
 		glBindVertexArray(quad.vaoID);
 		glEnableVertexAttribArray(0);
@@ -50,13 +50,6 @@ void GUIRenderer::render(std::vector<GUITexture> guis)
 		glDisableVertexAttribArray(0);
 		glBindVertexArray(0);
 
-		glBindVertexArray(line.vaoID);
-		glEnableVertexAttribArray(0);
-
-		glDrawArrays(GL_LINES, 0, line.vertexCount);
-
-		glDisableVertexAttribArray(0);
-		glBindVertexArray(0);
 
 	}
 
@@ -66,4 +59,6 @@ void GUIRenderer::render(std::vector<GUITexture> guis)
 }
 
 GUIRenderer::~GUIRenderer()
-= default;
+{
+	delete shader;
+}

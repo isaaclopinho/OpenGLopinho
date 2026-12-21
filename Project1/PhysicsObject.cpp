@@ -1,4 +1,5 @@
 #include "PhysicsObject.h"
+#include "GameSrc/Boss.h"
 #include <glm/gtx/rotate_vector.hpp>
 
 //! Construtor de PhysicsObject
@@ -100,9 +101,12 @@ PhysicsObject::PhysicsObject(float mass, PhysicsShape shape, btVector3 position,
 
 PhysicsObject::~PhysicsObject()
 {
-    if (entity != nullptr){
+    // the state takes the body out of its physics world before deleting the object
+    delete _body;
+    delete _motionState;
+    delete _shape;
+    if (ownsEntity)
         delete entity;
-    }
 }
 
 void PhysicsObject::applyForce(btVector3 direction){
@@ -141,6 +145,24 @@ btVector3 PhysicsObject::getWorldPosition(){
     return _body->getWorldTransform().getOrigin() ;
 }
 
+btVector3 PhysicsObject::getInterpolatedPosition(){
+    btTransform t;
+    _motionState->getWorldTransform(t);
+    return t.getOrigin();
+}
+
+// Projectiles: removed when they hit something solid; reflected ones (by the player's
+// sword) hurt the boss. The player, its sword and enemies handle their own collisions.
+void PhysicsObject::OnCollision(PhysicsObject* other){
+    if (Is("Projectile") && !other->Is("Trigger") && !other->Is("EnemyTrigger")) {
+        RequestRemove();
+    } else if (Is("Reflect") && !other->Is("Trigger") && !other->Is("EnemyTrigger") && !other->Is("Player")) {
+        if (other->Is("Boss"))
+            static_cast<Boss*>(other)->RecieveDamage(250);
+        RequestRemove(); // (reflected projectiles used to fly on forever if they missed)
+    }
+}
+
 btVector3 PhysicsObject::getScale(){
     return _scale ;
 }
@@ -158,7 +180,7 @@ void PhysicsObject::Update(float dt)
         entity->Update(dt);
 //        entity->rotation = Maths::bulletToGlm(getWorldRotation()); //corpo fisico do player nao e alterado no update. nao funfa.
 //        entity->rotation.x -= 90;
-        entity->position = Maths::bulletToGlm(getWorldPosition());
+        entity->position = Maths::bulletToGlm(getInterpolatedPosition());
         entity->position.y -= getScale().getY()/2;
     }
 	

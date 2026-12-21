@@ -16,6 +16,7 @@ public:
     Hitbox(btVector3 position, btVector3 rotation, btVector3 scale, Entity* e = nullptr);
     ~Hitbox() = default;
     void Update(float dt) override;
+    void OnCollision(PhysicsObject* other) override;
     float dist;
 private:
     

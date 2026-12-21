@@ -59,6 +59,7 @@ class BossState : public State {
     ShadowFrameBuffer sfb;
     
     Fbo * fbo;
+    PhysicsObject* ground = nullptr;
     Fbo * output;
     PostProcessing * pp;
     
@@ -93,6 +94,7 @@ public:
     Boss* boss;
     
     BossState() : sfb(2048,2048), phyWorld(){
+        Game::GetInstance()->BeginLoading();
 		MasterRenderer::GetInstance().resetParticles();
         //Shadows and PostProcessing
         fbo = new Fbo(Game::GetInstance()->WIDTH, Game::GetInstance()->HEIGHT);
@@ -105,7 +107,7 @@ public:
         //Initialize Physics
         //temporary physics ground for testing purposes
         
-        PhysicsObject* ground = new PhysicsObject(0, PhysicsShape::Box, btVector3(0, 0, 0), btVector3(0, 0, 0), btVector3(200, 1, 1000), btVector3(0, 0, 0), new Entity(Loader::LoadModel("res/Models/plane.dae"), glm::vec3(0, 1, 0), glm::vec3(-90, 0, 0), glm::vec3(1, 1, 1) * 3000.0f, "", true));
+        ground = new PhysicsObject(0, PhysicsShape::Box, btVector3(0, 0, 0), btVector3(0, 0, 0), btVector3(200, 1, 1000), btVector3(0, 0, 0), new Entity(Loader::LoadModel("res/Models/plane.dae"), glm::vec3(0, 1, 0), glm::vec3(-90, 0, 0), glm::vec3(1, 1, 1) * 3000.0f, "", true));
         ground->entity->scale/=8;
 		
 		AddGameObject(new GameObjectTest(Entity(Loader::LoadModel("res/Rua/rua.dae"), glm::vec3(0, 0, 0), glm::vec3(-90, 0, 0), glm::vec3(1500, 1500, 1500), "", true)));
@@ -156,23 +158,24 @@ public:
         
 		bossMusic = std::make_unique<AudioSource>("res/music/boss.wav", true, false);
 		bossMusic->Play();
+        Game::GetInstance()->EndLoading();
     };
     
-	~BossState() = default;
+	~BossState() override {
+		phyWorld.removePhysicsObject(player);
+		phyWorld.removePhysicsObject(ground);
+		delete ground;
+		fbo->cleanUp(); output->cleanUp(); pp->cleanUp();
+		delete fbo; delete output; delete pp;
+	}
+	bool CanPause() const override { return true; }
     
     void Update(float dt) override {
         float delta = dt;
-        for (int i = gameObjects.size()-1; i >= 0; i--){
-            if (gameObjects[i]->Remove() == true) {
-                if (gameObjects[i]->type != "GameObject"){
-                    phyWorld.removePhysicsObject((PhysicsObject*)gameObjects[i]);
-                }
-                //porque funciona com essas merda comentada?
-                //                GameObject* obj = gameObjects[i]; // guarda referencia pra poder deletar
-                gameObjects.erase(gameObjects.begin()+i); // remove do vetor
-                //                delete obj; // deleta
-            }
-        }
+		CollectRemoved([this](GameObject* go) {
+			if (auto* body = dynamic_cast<PhysicsObject*>(go))
+				phyWorld.removePhysicsObject(body);
+		});
         for (auto & gameObject : gameObjects) {
             gameObject->Update(dt);
         }
@@ -180,17 +183,18 @@ public:
 		if (boss->morto) {
 			bossMusic->Stop();
 			Movie::playfile("res/videos/final.ogv", Game::GetInstance()->window, Game::GetInstance()->renderer);
-			exit(1);
+			Game::GetInstance()->ReturnToMenu(); // back to the menu (it used to quit)
+			return;
 		}
         
         phyWorld.updateWorld(dt);
         
         
-        if (InputManager::GetInstance().KeyPress(SDLK_m)) {
+        if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_m)) {
             Shoot();
         }
         
-        if (InputManager::GetInstance().KeyPress(SDLK_o)){
+        if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_o)){
             //mata o boss
             boss->RecieveDamage(10000);
         }
@@ -200,14 +204,14 @@ public:
         }
         
         
-        if (InputManager::GetInstance().KeyPress(SDLK_v)){
+        if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_v)){
             camera.EnableShake();
         }
-        if (InputManager::GetInstance().KeyPress(SDLK_b)){
+        if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_b)){
             camera.DisableShake();
         }
         
-        if (InputManager::GetInstance().KeyPress(SDLK_p)) {
+        if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_p)) {
             std::cout << player->entity.position.x <<" " << player->entity.position.y << " " << player->entity.position.z << std::endl;
         }
         
@@ -233,7 +237,7 @@ public:
 		if (player->ConsumeHitConfirm())
 			camera.Shake(0.18f, 0.5f);
         
-        if(InputManager::GetInstance().KeyPress(SDLK_h)){
+        if(Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_h)){
             player->LoseHP(10, btVector3(0,0,0));
         }
         

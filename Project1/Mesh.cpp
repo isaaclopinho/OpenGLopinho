@@ -334,24 +334,13 @@ bool Mesh::InitMaterials(const aiScene * pScene, const std::string filename)
 				mTextures[i] = new ModelTexture(Loader::LoadTexture(fullpath));
 
 				if (mTextures[i] != NULL) {
-					//pMaterial->mProperties[k] pontos interessantes k = 9 shininess , 10 reflectivity, 11 refraction, 12 opacity 
-					for (int k = 0; k < pMaterial->mNumProperties; k++) {
-						if (pMaterial->mProperties[k]->mKey.data == "$mat.shininess") {
-							std::vector<char> data(pMaterial->mProperties[k]->mDataLength);
-							memcpy_s(data.data(), pMaterial->mProperties[k]->mDataLength, pMaterial->mProperties[k]->mData, pMaterial->mProperties[k]->mDataLength);
-							float toFloat;
-							memcpy_s(&toFloat, sizeof(float), data.data(), data.size() * sizeof(char));
-							mTextures[i]->shineDamper = toFloat;
-						}
-
-						if (pMaterial->mProperties[k]->mKey.data == "$mat.reflectivity") {
-							std::vector<char> data(pMaterial->mProperties[k]->mDataLength);
-							memcpy_s(data.data(), pMaterial->mProperties[k]->mDataLength, pMaterial->mProperties[k]->mData, pMaterial->mProperties[k]->mDataLength);
-							float toFloat;
-							memcpy_s(&toFloat, sizeof(float), data.data(), data.size() * sizeof(char));
-							mTextures[i]->reflectivity = toFloat;
-						}
-					}
+					// (this compared the key's char array with a string literal, i.e. two pointers:
+					// never equal, so these were never read)
+					float value;
+					if (aiGetMaterialFloat(pMaterial, AI_MATKEY_SHININESS, &value) == AI_SUCCESS)
+						mTextures[i]->shineDamper = value;
+					if (aiGetMaterialFloat(pMaterial, AI_MATKEY_REFLECTIVITY, &value) == AI_SUCCESS)
+						mTextures[i]->reflectivity = value;
 				}
 
 			}

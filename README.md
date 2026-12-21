@@ -45,12 +45,16 @@ Dependencies are listed in `vcpkg.json` and installed automatically on the first
 | Jump (hold for a higher jump) | Space | A |
 | Attack (press again to chain the combo) | K, J or left click | X |
 | Turn the camera | Mouse or ← → | Right stick |
+| Pause (continue / back to the menu) | Esc | Start |
+| Fullscreen | F11 or Alt+Enter | |
 
 ### Running
 
 - **Esc**, **Space** or **Enter** skip the intro videos.
 - Command-line options start directly at a stage, skipping the videos:
   `--menu`, `--level` or `--boss` (e.g. `..\build\RelWithDebInfo\OpenGLopinho.exe --level`).
+- `--dev` enables the debug keys: O kills every enemy (or the boss), H loses HP, P prints the
+  player position; in the boss level M makes the boss shoot.
 - On laptops with two GPUs the game asks the driver for the dedicated one; the console prints
   which GPU OpenGL is using (`OpenGL: ... on <GPU>`).
 

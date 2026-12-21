@@ -2,6 +2,7 @@
 #include "Enemy.h"
 #include "Boss.h"
 #include "../State.h"
+#include "Hitbox.h"
 #include <glm/gtx/rotate_vector.hpp>
 #include <cmath>
 
@@ -49,6 +50,9 @@ Player::Player() : entity(Loader::LoadModel("res/hans/hans.dae"), playerPos, pla
 	getPhysicsBody()->forceActivationState(DISABLE_DEACTIVATION);
 	maxHP = hp = 100;
 	type = "Player";
+	// the entity is a member, and the player is a singleton that lives across states
+	ownsEntity = false;
+	ownedByState = false;
 
 	for (int i = 0; i < 10; ++i) {
 		char file[100];
@@ -86,7 +90,7 @@ void Player::Update(float dt) {
 	UpdateMovement(dt);
 	UpdateAnimation(dt);
 
-	entity.position = Maths::bulletToGlm(getWorldPosition());
+	entity.position = Maths::bulletToGlm(getInterpolatedPosition()); // smooth between physics steps
 	entity.position.y -= 7.5; // box centre to feet
 	entity.rotation = playerRot;
 	entity.Update(dt);
@@ -309,6 +313,38 @@ void Player::OnAttackOverlap(PhysicsObject* target) {
 	// impact feedback
 	Game::GetInstance()->HitStop(0.06f);
 	hitConfirm = true;
+}
+
+void Player::OnCollision(PhysicsObject* other) {
+	if (other->Is("Floor")) {
+		land();
+	} else if (other->Is("Enemy") || other->Is("Boss")) {
+		LoseHP(10, other->getWorldPosition());
+	} else if (other->Is("EnemyTrigger")) {
+		// an enemy's attack box: it hurts only while the enemy is attacking
+		auto* enemy = dynamic_cast<Enemy*>(static_cast<Hitbox*>(other)->owner);
+		if (enemy && !enemy->Remove() && enemy->entity->currentAnimation == "AttackDuplo")
+			LoseHP(enemy->damage, enemy->getWorldPosition());
+	} else if (other->Is("Projectile")) {
+		// (it used to take HP when a projectile touched anything, even far from the player)
+		LoseHP(10, other->getWorldPosition());
+	}
+}
+
+void Player::ResetForNewLevel(btVector3 spawn) {
+	hp = maxHP;
+	setPosition(spawn);
+	setVelocity(btVector3(0, 0, 0));
+	horizontalVelocity = lungeVelocity = glm::vec3(0);
+	playerRot.z = 0;
+	attackIndex = 0;
+	attackActive = attackQueued = false;
+	hitTargets.clear();
+	jumping = false;
+	jumpBuffer = 0;
+	locomotion = "Idle";
+	entity.ChangeAnimation("Idle", true);
+	limitX = limitZ = glm::vec2(0);
 }
 
 void Player::SetAnimation(const std::string& name, bool loops, float blend) {

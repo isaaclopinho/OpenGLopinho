@@ -52,8 +52,13 @@ private:
 	int updateCounter;
 	std::unordered_map<int, bool> keyState;
 	std::unordered_map<int, int> keyUpdate;
+	// frame in which each key / button was last pressed and released: a press and a release
+	// in the same frame (a quick tap) used to cancel out and the press was lost
+	std::unordered_map<int, int> keyPressFrame, keyReleaseFrame;
+	int mousePressFrame[6] = {}, mouseReleaseFrame[6] = {};
 	SDL_GameController *controle = nullptr; // opened when a controller is connected
 	int mouseDeltaX = 0, mouseDeltaY = 0;    // relative mouse motion this frame
+	bool focusLost = false;                  // the window lost focus this frame
 
 public:
 	
@@ -81,6 +86,7 @@ public:
 		quitRequested = false;
 		updateCounter++;
 		mouseDeltaX = mouseDeltaY = 0;
+		focusLost = false;
 
 		// SDL_PollEvent retorna 1 se encontrar eventos, zero caso contrário
 		while (SDL_PollEvent(&event)) {
@@ -101,23 +107,28 @@ public:
 				SDL_GameControllerClose(controle);
 				controle = nullptr;
 			}
-			if (event.type == SDL_MOUSEBUTTONDOWN) {
-				mouseState[event.button.button] = true;
+			if ((event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP) && event.button.button < 6) {
+				const bool down = event.type == SDL_MOUSEBUTTONDOWN;
+				mouseState[event.button.button] = down;
 				mouseUpdate[event.button.button] = updateCounter;
+				(down ? mousePressFrame : mouseReleaseFrame)[event.button.button] = updateCounter;
 			}
-			if (event.type == SDL_MOUSEBUTTONUP) {
-				mouseState[event.button.button] = false;
-				mouseUpdate[event.button.button] = updateCounter;
-			}
-			if (!event.key.repeat) {
-				if (event.type == SDL_KEYDOWN) {
-					keyState[event.key.keysym.sym] = true;
-					keyUpdate[event.key.keysym.sym] = updateCounter;
-				}
+			// (repeat is a keyboard field: only read it for keyboard events)
+			if (event.type == SDL_KEYDOWN && !event.key.repeat) {
+				keyState[event.key.keysym.sym] = true;
+				keyUpdate[event.key.keysym.sym] = updateCounter;
+				keyPressFrame[event.key.keysym.sym] = updateCounter;
 			}
 			if (event.type == SDL_KEYUP) {
 				keyState[event.key.keysym.sym] = false;
 				keyUpdate[event.key.keysym.sym] = updateCounter;
+				keyReleaseFrame[event.key.keysym.sym] = updateCounter;
+			}
+			// losing focus (Alt+Tab) never delivers the key-ups: release everything
+			if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+				focusLost = true;
+				ResetState();
+				for (bool& m : mouseState) m = false;
 			}
 		}
 
@@ -130,12 +141,14 @@ public:
 	}
 
 	bool KeyPress(int key) {
-		return keyUpdate[key] == updateCounter && keyState[key];
+		auto it = keyPressFrame.find(key);
+		return it != keyPressFrame.end() && it->second == updateCounter;
 
 	}
 
 	bool KeyRelease(int key) {
-		return keyUpdate[key] == updateCounter && !keyState[key];
+		auto it = keyReleaseFrame.find(key);
+		return it != keyReleaseFrame.end() && it->second == updateCounter;
 	}
 
 	bool IsKeyDown(int key) {
@@ -143,17 +156,18 @@ public:
 	}
 
 	bool MousePress(int key) {
-		return mouseUpdate[key] == updateCounter && mouseState[key];
+		return key >= 0 && key < 6 && mousePressFrame[key] == updateCounter;
 	}
 
 	bool MouseRelease(int key) {
-		return mouseUpdate[key] == updateCounter && !mouseState[key];
+		return key >= 0 && key < 6 && mouseReleaseFrame[key] == updateCounter;
 	}
 
 	bool IsMouseDown(int key) {
 		return mouseState[key];
 	}
 
+	bool FocusLost() const { return focusLost; }
 	int GetMouseDeltaX() { return mouseDeltaX; }
 	int GetMouseDeltaY() { return mouseDeltaY; }
 	int GetMouseX() {

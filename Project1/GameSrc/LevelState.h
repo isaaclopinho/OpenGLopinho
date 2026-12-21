@@ -82,6 +82,7 @@ class LevelState : public State {
 	std::vector<PointLight> pointLights;
 
 	ParticleSystem *ps;
+	ParticleTexture *smokeTexture = nullptr;
 
 	glm::vec3 pos = glm::vec3(-2.0, 400.0, -1.0);
 
@@ -117,8 +118,9 @@ public:
     
     
 	LevelState() : sfb(2048,2048), phyWorld(){
-		ParticleTexture *pt = new ParticleTexture(Loader::LoadTexture("res/smoke.png"), 8 , false);
-		ps = new ParticleSystem(*pt, 3, 12, 0.1f, 8);
+		Game::GetInstance()->BeginLoading();
+		smokeTexture = new ParticleTexture(Loader::LoadTexture("res/smoke.png"), 8 , false);
+		ps = new ParticleSystem(*smokeTexture, 3, 12, 0.1f, 8);
 		ps->type = 1;
 		//ps = new ParticleSystem()
 		//Shadows and PostProcessing
@@ -251,6 +253,7 @@ public:
         ground->type = "Floor";
         phyWorld.addPhysicsObject(ground, COL_FLOOR);
 		player = Player::getInstance();
+		player->ResetForNewLevel(btVector3(0, 1, -700)); // a new game starts here
 		SDL_SetRelativeMouseMode(SDL_TRUE); // the mouse turns the camera
 		player->limitZ = glm::vec2(-700, 720);
 		player->limitX = glm::vec2(-50, 50);
@@ -305,9 +308,17 @@ public:
 		attackTaikoCompassTimer = 0;
 		currentTaiko = 0;
 		firstUpdate = true;
+		Game::GetInstance()->EndLoading();
 	};
-
-	~LevelState() = default;
+	~LevelState() override {
+		// the player (a singleton) and the ground are not in the state's object list
+		phyWorld.removePhysicsObject(player);
+		phyWorld.removePhysicsObject(ground);
+		delete ground;
+		fbo->cleanUp(); output->cleanUp(); pp->cleanUp();
+		delete fbo; delete output; delete pp; delete ps; delete smokeTexture;
+	}
+	bool CanPause() const override { return true; }
 
 	void Update(float dt) override {
 		if(portal)
@@ -379,10 +390,10 @@ public:
 			}
 		}
 		else if (!killedEveryone) {
-			float enemyPercentage = enemiesCount / posEnemies.size();
+			float enemyPercentage = (float)enemiesCount / (float)posEnemies.size();
 			int k = 4;
-			for (float i = 0.2; i <= 1; i+=0.2) {
-				if (enemyPercentage <= i) {
+			for (int step = 1; step <= 5; step++) {
+				if (enemyPercentage <= step * 0.2f + 1e-4f) {
 					if (currentTaiko != k && taikoCompassEnd) {
 						combat_taikos[currentTaiko]->FadeOut(0.5);
 						combat_taikos[k]->FadeIn(1, 0.5);
@@ -426,7 +437,7 @@ public:
 
 
 		
-		if (InputManager::GetInstance().KeyPress(SDLK_o)) {
+		if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_o)) {
 
 			for (int i = gameObjects.size() - 1; i >= 0; i--) {
 				if (gameObjects[i]->type == "Enemy")
@@ -435,21 +446,12 @@ public:
 		}
 
 		float delta = dt;
-        for (int i = gameObjects.size()-1; i >= 0; i--){
-            if (gameObjects[i]->Remove() == true) {
-				if (gameObjects[i]->type == "Enemy")
-					enemiesCount--;
-
-
-                if (gameObjects[i]->type != "GameObject"){
-                    phyWorld.removePhysicsObject((PhysicsObject*)gameObjects[i]);
-                }
-                //porque funciona com essas merda comentada?
-//                GameObject* obj = gameObjects[i]; // guarda referencia pra poder deletar
-                gameObjects.erase(gameObjects.begin()+i); // remove do vetor
-//                delete obj; // deleta
-            }
-        }
+		CollectRemoved([this](GameObject* go) {
+			if (go->type == "Enemy")
+				enemiesCount--;
+			if (auto* body = dynamic_cast<PhysicsObject*>(go))
+				phyWorld.removePhysicsObject(body);
+		});
 		for (auto & gameObject : gameObjects) {
 			gameObject->Update(dt);
         }
@@ -458,7 +460,7 @@ public:
         
 
 
-		if (InputManager::GetInstance().KeyPress(SDLK_p)) {
+		if (Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_p)) {
 			std::cout << player->entity.position.x <<" " << player->entity.position.y << " " << player->entity.position.z << " yaw=" << player->getPlayerRot().z << " cam=" << camera.angleAroundTarget << std::endl;
 		}
 
@@ -484,7 +486,7 @@ public:
 		if (player->ConsumeHitConfirm())
 			camera.Shake(0.18f, 0.5f);
         
-        if(InputManager::GetInstance().KeyPress(SDLK_h)){
+        if(Game::GetInstance()->IsDevMode() && InputManager::GetInstance().KeyPress(SDLK_h)){
             player->LoseHP(10, btVector3(0,0,0));
         }
 

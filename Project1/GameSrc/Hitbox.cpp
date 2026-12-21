@@ -8,6 +8,7 @@
 
 #include <cstdio>
 #include "Hitbox.h"
+#include "Player.h"
 
 
 //PhysicsObject(mass, shape, position, rotation, btVector3 scale, btVector3 inercia, Entity* e = NULL);
@@ -28,5 +29,19 @@ void Hitbox::Update(float dt){
         } else {
             remove = true;
         }
+    }
+}
+
+// The player's sword box: reflects projectiles and damages what it touches, but only in a
+// hit window of the attack (enemy boxes, "EnemyTrigger", are handled by the Player)
+void Hitbox::OnCollision(PhysicsObject* other){
+    if (!Is("Trigger") || owner != Player::getInstance())
+        return;
+    Player* player = Player::getInstance();
+    if (other->Is("Projectile") && player->IsAttackActive()) {
+        other->setVelocity(other->getVelocity() * (-1));
+        other->type = "Reflect";
+    } else if (other->Is("Enemy") || other->Is("Boss")) {
+        player->OnAttackOverlap(other);
     }
 }

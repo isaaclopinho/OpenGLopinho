@@ -1,5 +1,6 @@
 #include "ShaderProgram.h"
 #include "Debug.h"
+#include <SDL.h>
 #include <algorithm>
 
 std::string ShaderProgram::ReadFile(std::string file)
@@ -17,7 +18,13 @@ std::string ShaderProgram::ReadFile(std::string file)
 void ShaderProgram::LinkAndValidateProgram()
 {
 	glLinkProgram(programID);
-	glValidateProgram(programID);
+	GLint linked = GL_FALSE;
+	glGetProgramiv(programID, GL_LINK_STATUS, &linked);
+	if (linked == GL_FALSE) {
+		char log[1024] = {};
+		glGetProgramInfoLog(programID, sizeof(log), nullptr, log);
+		ReportShaderError("Could not link shaders " + vertexFile + " + " + fragmentFile, log);
+	}
 }
 
 GLint ShaderProgram::getUniformLocation(std::string uniformName)
@@ -83,13 +90,24 @@ ShaderProgram::~ShaderProgram()
 }
 
 
+// A broken shader no longer quits the game (it used to call exit): report it once and go on
+void ShaderProgram::ReportShaderError(const std::string& what, const std::string& log)
+{
+	std::cerr << what << std::endl << log << std::endl;
+	static bool shown = false;
+	if (!shown) {
+		shown = true;
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Shogun", (what + "\n\n" + log).c_str(), nullptr);
+	}
+}
+
 GLuint ShaderProgram::LoadShader(std::string filename, GLenum type)
 {
 	std::fstream file(filename.c_str(), std::fstream::in | std::fstream::ate | std::fstream::binary);
 
 	if (!file.is_open()) {
-		//"Could not open file: " << filename);
-		exit(-2);
+		ReportShaderError("Could not open shader " + filename, "");
+		return glCreateShader(type); // empty: the program fails to link and draws nothing
 	}
 
 	int filesize = file.tellg();
@@ -111,11 +129,9 @@ GLuint ShaderProgram::LoadShader(std::string filename, GLenum type)
 	glGetShaderiv(shaderID, GL_COMPILE_STATUS, &param);
 
 	if (param == GL_FALSE) {
-		char ErrorLog[500];
-		int size;
-		glGetShaderInfoLog(shaderID, 500, &size, ErrorLog);
-		std::cout << "Error compiling file: " << filename << std::endl << ErrorLog ;
-		exit(-3);
+		char ErrorLog[1024] = {};
+		glGetShaderInfoLog(shaderID, sizeof(ErrorLog), nullptr, ErrorLog);
+		ReportShaderError("Could not compile shader " + filename, ErrorLog);
 	}
 
 	delete[] info;

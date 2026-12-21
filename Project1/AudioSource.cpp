@@ -1,4 +1,5 @@
 #include "AudioSource.h"
+#include <algorithm>
 
 AudioSource::AudioSource(std::string path, bool loop, bool mono) {
 	this->path = path;
@@ -36,7 +37,7 @@ bool AudioSource::IsPlaying() {
 }
 
 void AudioSource::SetGain(float gain) {
-	alSourcef(source, AL_GAIN, gain);
+	alSourcef(source, AL_GAIN, std::max(0.0f, gain)); // OpenAL rejects negative gains
 }
 
 void AudioSource::SetPosition(float x, float y, float z) {
@@ -62,7 +63,7 @@ void AudioSource::Update(float dt) {
 			elapsedTime = fadeTime;
 			fading = false;
 		}
-		float percentage = elapsedTime / fadeTime;
+		float percentage = fadeTime > 0 ? elapsedTime / fadeTime : 1.0f;
 		SetGain((finalGain - initialGain) * percentage + initialGain);
 	}
 }

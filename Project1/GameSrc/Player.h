@@ -44,6 +44,10 @@ public:
 
 	// Attack: the player's hitbox reports what it overlaps; damage lands only in a hit window
 	void OnAttackOverlap(PhysicsObject* target);
+	// What touching things does to the player (floor, enemies, projectiles)
+	void OnCollision(PhysicsObject* other) override;
+	// Fresh start for a new game: full health, at spawn, nothing in progress
+	void ResetForNewLevel(btVector3 spawn);
 	bool IsAttacking() const { return attackIndex != 0; }
 	bool IsAttackActive() const { return attackActive; }
 

@@ -1,5 +1,6 @@
 #include "Movie.h"
 #include "Debug.h"
+#include "Game.h"
 static Uint32 baseticks = 0;
 
 static volatile AudioQueue *audio_queue = nullptr;
@@ -185,8 +186,10 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 				switch (event.type) {
 
 				case SDL_QUIT:
-						exit(1);
-						break;
+					// closing the window: stop the video and let the game quit normally
+					Game::GetInstance()->RequestQuit();
+					quit = skipped = 1;
+					break;
 
 				case SDL_KEYDOWN:
 					// Esc, Space or Enter skip the video

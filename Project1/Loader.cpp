@@ -60,6 +60,7 @@ const aiScene * Loader::LoadScene(std::string filename, unsigned int flags)
 Mesh * Loader::LoadModel(std::string filename)
 {
 	if (modelsMap.find(filename) == modelsMap.end()) {
+		Game::GetInstance()->LoadingProgress();
 		Mesh* mesh = new Mesh(filename);
 		modelsMap[filename] = mesh;
 	}
@@ -217,6 +218,7 @@ void Loader::PreloadTextures(const std::vector<std::string>& files)
 		if (!decoded[i].data)
 			continue; // LoadTexture will report it as 0, as before
 		textureMap[todo[i]] = CreateTexture(decoded[i].width, decoded[i].height, decoded[i].data);
+		Game::GetInstance()->LoadingProgress();
 		stbi_image_free(decoded[i].data);
 	}
 }
@@ -236,6 +238,7 @@ GLuint Loader::LoadTexture(std::string file)
 
 	GLuint textureID = CreateTexture(width, height, data);
 	stbi_image_free(data);
+	Game::GetInstance()->LoadingProgress();
 
 	//textureList.emplace_back(textureID);
 	textureMap[file] = textureID;

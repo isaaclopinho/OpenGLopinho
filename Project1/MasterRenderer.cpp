@@ -70,6 +70,8 @@ void MasterRenderer::render(SpotLight spotLight, std::vector<PointLight> pointLi
 		if (inside)
 			visibleEntities.push_back(e);
 	}
+	// same meshes one after the other: fewer vertex array / texture switches
+	std::stable_sort(visibleEntities.begin(), visibleEntities.end(), [](Entity* a, Entity* b) { return a->GetMesh() < b->GetMesh(); });
 	renderer->render(visibleEntities);
 
 	animatedShader->stop();

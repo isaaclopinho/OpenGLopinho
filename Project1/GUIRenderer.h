@@ -13,7 +13,7 @@ public:
 	RawModel quad;
 	RawModel line;
 	GUIRenderer();
-	void render(std::vector<GUITexture> guis);
+	void render(const std::vector<GUITexture>& guis);
 	~GUIRenderer();
 };
 

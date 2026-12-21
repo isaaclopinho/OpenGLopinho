@@ -7,10 +7,6 @@
 //
 
 #include "PhysicsWorld.h"
-#include "GameSrc/Enemy.h"
-#include "GameSrc/Player.h"
-#include "GameSrc/Hitbox.h"
-#include "GameSrc/Boss.h"
 #include <cstdio>
 
 struct YourOwnFilterCallback : public btOverlapFilterCallback
@@ -56,122 +52,24 @@ void PhysicsWorld::updateWorld(float dt){
     // fixed 1/60 s steps, as many as the frame needs: with Bullet's default of one step
     // per call, the world ran slower than real time whenever a frame took over 16 ms
     _world->stepSimulation(dt, 8, 1.0f / 60.0f);
-    
-    // Numero de contatos possiveis
-    int num = _world->getDispatcher()->getNumManifolds();
-    
+
+    // tell both objects of every touching pair; the game rules live in the objects
+    // (Player, Hitbox, projectiles...), not here
+    const int num = _world->getDispatcher()->getNumManifolds();
     for (int i = 0; i < num; i++)
     {
-        // Contato especifico
         btPersistentManifold* contact = _world->getDispatcher()->getManifoldByIndexInternal(i);
-        
-        int numCollisions = contact->getNumContacts();
-        
-        if (numCollisions > 0)
-        {
-            const btCollisionObject* bodyA = contact->getBody0();
-            const btCollisionObject* bodyB = contact->getBody1();
-            
-            // Faz algo
-            _testDidCollided = true;
-            // recuperando o objeto com o userpointer
-            //antes de fazer isso todos os corpos adicionados tem que ser PhysicsObject;
-            PhysicsObject *physicsBodyA = (PhysicsObject*)bodyA->getUserPointer();
-            PhysicsObject *physicsBodyB = (PhysicsObject*)bodyB->getUserPointer();
-            
-            //se player for a  ou b;
-            if(physicsBodyA->Is("Player"))
-            {
-                if (physicsBodyB->Is("Floor")){
-//                    printf("colisão com chão");
-                    Player::getInstance()->land();
-                }
-                if (physicsBodyB->Is("Enemy")){
-                    Enemy *e = (Enemy*)bodyB->getUserPointer(); //pegar dano com inimigo?
-                    Player::getInstance()->LoseHP(10, e->getWorldPosition());
-                }
-                //se tiver em cntato com ou colisor de inimigo e owner ativo;
-                if (physicsBodyB->Is("EnemyTrigger")){
-                    Hitbox* h = (Hitbox*) physicsBodyB;
-                    Enemy *e = (Enemy*)h->owner; //pegar dano com inimigo?
-                    if (e->entity->currentAnimation == "AttackDuplo"){
-                        Player::getInstance()->LoseHP(e->damage, e->getWorldPosition());
-                    }
-                }
-                if (physicsBodyB->Is("Boss")){
-                    Boss *e = (Boss*)bodyB->getUserPointer(); //pegar dano com inimigo?
-                    Player::getInstance()->LoseHP(10, e->getWorldPosition());
-                }
-            }else if(physicsBodyB->Is("Player"))
-            {
-                if (physicsBodyA->Is("Floor")){
-                    Player::getInstance()->land();
-                }
-                if (physicsBodyA->Is("Enemy")){
-                    Enemy *e = (Enemy*)bodyA->getUserPointer(); //pegar dano com inimigo?
-                    Player::getInstance()->LoseHP(10, e->getWorldPosition());
-                }
-                //se tiver em cntato com ou colisor de inimigo e owner ativo;
-                if (physicsBodyA->Is("EnemyTrigger")){
-                    Hitbox* h = (Hitbox*) physicsBodyA;
-                    Enemy *e = (Enemy*)h->owner; //pegar dano com inimigo?
-                    if (e->entity->currentAnimation == "AttackDuplo"){
-                        Player::getInstance()->LoseHP(e->damage, e->getWorldPosition());
-                    }
-                }
-                if (physicsBodyA->Is("Boss")){
-                    Boss *e = (Boss*)bodyA->getUserPointer(); //pegar dano com inimigo?
-                    Player::getInstance()->LoseHP(10, e->getWorldPosition());
-                }
-            }
-            
-            // se A ou B for player trigger
-            // the player's sword hitbox: a swing in its hit window reflects projectiles
-            // and damages what it touches (each target once per hit window)
-            PhysicsObject* sword = physicsBodyA->Is("Trigger") ? physicsBodyA : (physicsBodyB->Is("Trigger") ? physicsBodyB : nullptr);
-            if (sword) {
-                PhysicsObject* other = (sword == physicsBodyA) ? physicsBodyB : physicsBodyA;
-                if (other->Is("Projectile") && Player::getInstance()->IsAttackActive()) {
-                    other->setVelocity(other->getVelocity() * (-1));
-                    other->type = "Reflect";
-                }
-                if (other->Is("Enemy") || other->Is("Boss"))
-                    Player::getInstance()->OnAttackOverlap(other);
-            }
-            if (physicsBodyA->Is("Projectile")){
-                if (physicsBodyB->Is("Player")){
-                    Player::getInstance()->LoseHP(10, Maths::glmToBullet(Player::getInstance()->getForwardVector()));
-                }
-                if (!physicsBodyB->Is("Trigger")) physicsBodyA->RequestRemove();
-                
-                Player::getInstance()->LoseHP(10, Maths::glmToBullet(Player::getInstance()->getForwardVector()));
-            } else if (physicsBodyB->Is("Projectile")){
-                if (physicsBodyA->Is("Player")){
-                    Player::getInstance()->LoseHP(10, Maths::glmToBullet(Player::getInstance()->getForwardVector()));
-                }
-                if (!physicsBodyA->Is("Trigger")) physicsBodyB->RequestRemove();
-            }
-            
-            if (physicsBodyA->Is("Reflect")){
-               // printf("projetil refletido colidiu");
-                if (physicsBodyB->Is("Boss")){
-                    Boss* b = (Boss *)physicsBodyB;
-                    b->RecieveDamage(250);
-                    physicsBodyA->RequestRemove();
-                }
-            } else if (physicsBodyB->Is("Reflect")){
-              //  printf("projetil refletido colidiu");
-                if (physicsBodyA->Is("Boss")){
-                    Boss* b = (Boss *)physicsBodyA;
-                    b->RecieveDamage(250);
-                    physicsBodyB->RequestRemove();
-                }
-            }
-            
-        }
-        
+        if (contact->getNumContacts() <= 0)
+            continue;
+        _testDidCollided = true;
+        // every body added to the world belongs to a PhysicsObject (see the user pointer)
+        PhysicsObject* a = (PhysicsObject*)contact->getBody0()->getUserPointer();
+        PhysicsObject* b = (PhysicsObject*)contact->getBody1()->getUserPointer();
+        if (!a || !b)
+            continue;
+        a->OnCollision(b);
+        b->OnCollision(a);
     }
-    
 }
 
 void PhysicsWorld::debugDraw(){
