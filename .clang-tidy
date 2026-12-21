@@ -1,6 +1,9 @@
-# Modernization checks (run: clang-tidy -p build-tidy <file>)
+# Checks of engine/ and game/ (run: clang-tidy -p <ninja build dir> <file>).
+# Naming (same as SDL_Engine): types and functions PascalCase, variables and members camelCase,
+# constants and enum values UPPER_CASE.
 Checks: >
   -*,
+  readability-identifier-naming,
   modernize-use-nullptr,
   modernize-use-override,
   modernize-deprecated-headers,
@@ -11,4 +14,29 @@ Checks: >
   modernize-loop-convert,
   modernize-make-unique,
   modernize-use-starts-ends-with
-HeaderFilterRegex: '.*Project1[/\\](GameSrc[/\\])?[A-Z][^/\\]*$'
+HeaderFilterRegex: '(engine|game)[/\\\\]'
+CheckOptions:
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.UnionCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TypedefCase: CamelCase
+  readability-identifier-naming.NamespaceCase: CamelCase
+  readability-identifier-naming.FunctionCase: CamelCase
+  readability-identifier-naming.FunctionIgnoredRegexp: '^main$'
+  readability-identifier-naming.MethodCase: CamelCase
+  readability-identifier-naming.VariableCase: camelBack
+  readability-identifier-naming.ParameterCase: camelBack
+  readability-identifier-naming.MemberCase: camelBack
+  readability-identifier-naming.GlobalVariableIgnoredRegexp: '^(NvOptimusEnablement|AmdPowerXpressRequestHighPerformance)$'
+  readability-identifier-naming.EnumConstantCase: UPPER_CASE
+  readability-identifier-naming.ConstexprVariableCase: UPPER_CASE
+  readability-identifier-naming.StaticConstantCase: UPPER_CASE
+  readability-identifier-naming.GlobalConstantCase: UPPER_CASE
+  readability-identifier-naming.ClassConstantCase: UPPER_CASE
+  readability-identifier-naming.LocalConstantCase: camelBack
+  readability-identifier-naming.ConstantParameterCase: camelBack
+  readability-identifier-naming.ConstantMemberCase: camelBack
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^[A-Z0-9_]+_H_$'
