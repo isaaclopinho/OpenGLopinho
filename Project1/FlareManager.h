@@ -6,19 +6,19 @@
 class FlareManager
 {
 public:
-	vec2 CENTER_SCREEN = vec2(0.5f);
-	vector<FlareTexture> flareTextures;
+	glm::vec2 CENTER_SCREEN = glm::vec2(0.5f);
+	std::vector<FlareTexture> flareTextures;
 	float spacing;
 
 	FlareRenderer * renderer;
 
-	void render(Camera camera, vec3 sunWorldPos);
+	void render(Camera camera, glm::vec3 sunWorldPos);
 
-	void calcFlarePositions(vec2 sunToCenter, vec2 sunCoords);
+	void calcFlarePositions(glm::vec2 sunToCenter, glm::vec2 sunCoords);
 
-	vec2 convertToScreenSpace(vec3 worldPos, mat4 viewMat, mat4 projectionMat);
+	glm::vec2 convertToScreenSpace(glm::vec3 worldPos, glm::mat4 viewMat, glm::mat4 projectionMat);
 
-	FlareManager(float spacing, vector<FlareTexture> flareTextures);
+	FlareManager(float spacing, std::vector<FlareTexture> flareTextures);
 	~FlareManager();
 };
 

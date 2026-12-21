@@ -3,13 +3,12 @@
 #include "ParticleTexture.h"
 #include "Camera.h"
 #include "PoolObject.h"
-using namespace glm;
 
 class Particle : public PoolObject
 {
 public:
-	vec3 position;
-	vec3 velocity;
+	glm::vec3 position;
+	glm::vec3 velocity;
 	float gravityEffect;
 	float gravity;
 	float lifeLength;
@@ -18,18 +17,18 @@ public:
 	float elapsedTime = 0;
 	ParticleTexture texture;
 	float distance;
-	vec2 texOffset1;
-	vec2 texOffset2;
+	glm::vec2 texOffset1;
+	glm::vec2 texOffset2;
 	float blend;
 	Particle();
-	Particle(ParticleTexture &texture, vec3 pos, vec3 vel, float gravity, float gravityEffect, float lifeLength, float rotation, float scale);
+	Particle(ParticleTexture &texture, glm::vec3 pos, glm::vec3 vel, float gravity, float gravityEffect, float lifeLength, float rotation, float scale);
 	bool Update(float dt, Camera camera);
 
-	PoolObject *clone(void) const;
-	void reset(void);
+	PoolObject *clone() const override;
+	void reset() override;
 
 	void UpdateTextureCoordInfo();
-	void setTextureOffset(vec2 offset, int index);
+	void setTextureOffset(glm::vec2 offset, int index);
 	~Particle();
 
 };

@@ -4,16 +4,16 @@
 
 GUIRenderer::GUIRenderer() 
 {
-	vector<vec2> positions = {
-		vec2(-1,1),
-		vec2(-1,-1),
-		vec2(1,1),
-		vec2(1,-1)
+	std::vector<glm::vec2> positions = {
+		glm::vec2(-1,1),
+		glm::vec2(-1,-1),
+		glm::vec2(1,1),
+		glm::vec2(1,-1)
 	};
 
-	vector<vec2> positions2 = {
-		vec2(-1,-1),
-		vec2(1,1)
+	std::vector<glm::vec2> positions2 = {
+		glm::vec2(-1,-1),
+		glm::vec2(1,1)
 	};
 
 	shader = new GUIShader();
@@ -23,7 +23,7 @@ GUIRenderer::GUIRenderer()
 
 }
 
-void GUIRenderer::render(vector<GUITexture> guis)
+void GUIRenderer::render(std::vector<GUITexture> guis)
 {
 	shader->start();
 	glEnable(GL_BLEND);
@@ -34,15 +34,15 @@ void GUIRenderer::render(vector<GUITexture> guis)
 
 	
 
-	for (int i = 0; i < guis.size(); i++) {
+	for (auto & gui : guis) {
 
 		glBindVertexArray(quad.vaoID);
 		glEnableVertexAttribArray(0);
 
 		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, guis[i].textureID);
-		shader->loadConstant(guis[i].constant);
-		mat4 matrix = Maths::createTransformationMatrix(guis[i].position, guis[i].scale);
+		glBindTexture(GL_TEXTURE_2D, gui.textureID);
+		shader->loadConstant(gui.constant);
+		glm::mat4 matrix = Maths::createTransformationMatrix(gui.position, gui.scale);
 		shader->loadTransformationMatrix(matrix);
 
 		glDrawArrays(GL_TRIANGLE_STRIP, 0, quad.vertexCount);
@@ -66,5 +66,4 @@ void GUIRenderer::render(vector<GUITexture> guis)
 }
 
 GUIRenderer::~GUIRenderer()
-{
-}
+= default;

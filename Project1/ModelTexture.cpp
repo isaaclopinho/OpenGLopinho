@@ -13,5 +13,4 @@ ModelTexture::ModelTexture(GLuint texture):textureID(texture), shineDamper(1), r
 
 
 ModelTexture::~ModelTexture()
-{
-}
+= default;

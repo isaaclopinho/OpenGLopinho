@@ -6,6 +6,8 @@
 //  Copyright © 2018 Gabriel Mota Araújo. All rights reserved.
 //
 
+#pragma once
+
 #include "../PhysicsObject.h"
 #include "../Timer.h"
 
@@ -22,13 +24,13 @@ public:
     Boss(float mass, PhysicsShape shape, btVector3 inercia, Entity* e);
     ~Boss();
     void RecieveDamage(int damage);
-    virtual void Update(float dt);
+    void Update(float dt) override;
     bool atira = false;
     int GetHP();
     int GetMaxHP();
 
-	vec2 limitX = vec2();
-	vec2 limitZ = vec2();
+	glm::vec2 limitX = glm::vec2();
+	glm::vec2 limitZ = glm::vec2();
     
 	bool morto=false;
 private:

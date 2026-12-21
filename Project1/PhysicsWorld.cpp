@@ -11,12 +11,12 @@
 #include "GameSrc/Player.h"
 #include "GameSrc/Hitbox.h"
 #include "GameSrc/Boss.h"
-#include <stdio.h>
+#include <cstdio>
 
 struct YourOwnFilterCallback : public btOverlapFilterCallback
 {
     // return true when pairs need collision
-    virtual bool    needBroadphaseCollision(btBroadphaseProxy* proxy0,btBroadphaseProxy* proxy1) const
+    bool    needBroadphaseCollision(btBroadphaseProxy* proxy0,btBroadphaseProxy* proxy1) const override
     {
         bool collides = (proxy0->m_collisionFilterGroup & proxy1->m_collisionFilterMask) != 0;
         collides = collides && (proxy1->m_collisionFilterGroup & proxy0->m_collisionFilterMask);

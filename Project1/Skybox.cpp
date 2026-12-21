@@ -3,10 +3,8 @@
 
 
 Skybox::Skybox()
-{
-}
+= default;
 
 
 Skybox::~Skybox()
-{
-}
+= default;

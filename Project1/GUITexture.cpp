@@ -3,10 +3,9 @@
 
 
 
-GUITexture::GUITexture(GLuint textureID, vec2 pos, vec2 scale, float constant): textureID(textureID), position(pos), scale(scale), constant(constant)
+GUITexture::GUITexture(GLuint textureID, glm::vec2 pos, glm::vec2 scale, float constant): textureID(textureID), position(pos), scale(scale), constant(constant)
 {
 }
 
 GUITexture::~GUITexture()
-{
-}
+= default;

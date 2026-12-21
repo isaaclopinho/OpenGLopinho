@@ -8,11 +8,11 @@
 #include "MenuState.h"
 
 #define FRAMETIME 16
-Game* Game::instance = NULL;
+Game* Game::instance = nullptr;
 
-Game::Game(string title, int width, int height) : dt(0), frameStart(SDL_GetTicks()) , WIDTH(width), HEIGHT(height) {
+Game::Game(std::string title, int width, int height) : dt(0), frameStart(SDL_GetTicks()) , WIDTH(width), HEIGHT(height) {
 
-	newState = NULL;
+	newState = nullptr;
 
 
 	if (instance == nullptr)
@@ -28,8 +28,8 @@ Game::Game(string title, int width, int height) : dt(0), frameStart(SDL_GetTicks
 		//SDL_GetError());
 	}
 
-	if ((renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED)) != 0) {
-		cout << SDL_GetError() << endl;
+	if ((renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED)) != nullptr) {
+		std::cout << SDL_GetError() << std::endl;
 	}
 
 	// desabilitando deprecated code
@@ -65,11 +65,6 @@ Game::Game(string title, int width, int height) : dt(0), frameStart(SDL_GetTicks
 
 	glEnable(GL_LINE_SMOOTH);
 	glEnable(GL_POLYGON_SMOOTH);
-	ilInit();
-	iluInit();
-	ilutInit();
-	ilutEnable(ILUT_OPENGL_CONV);
-	ilutRenderer(ILUT_OPENGL);
 
 	AudioSystem::Instance().Init();
 }
@@ -125,9 +120,9 @@ void Game::Run() {
 		states.top()->Render();
 
 
-		if (newState != NULL) {
+		if (newState != nullptr) {
 			states.push(newState);
-			newState = NULL;
+			newState = nullptr;
 		}
 
 		if (states.top()->ShouldRemove()) {

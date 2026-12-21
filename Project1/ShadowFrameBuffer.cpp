@@ -6,11 +6,11 @@ void ShadowFrameBuffer::init()
 {
 	glGenFramebuffers(1, &depthMapFBO);
 
-	cout << depthMapFBO << endl;
+	std::cout << depthMapFBO << std::endl;
 	glGenTextures(1, &depthTexture);
 	glBindTexture(GL_TEXTURE_2D, depthTexture);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT,
-		SHADOW_WIDTH, SHADOW_HEIGHT, 0, GL_DEPTH_COMPONENT, GL_FLOAT, NULL);
+		SHADOW_WIDTH, SHADOW_HEIGHT, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -65,10 +65,10 @@ ShadowFrameBuffer::ShadowFrameBuffer(unsigned int SHADOW_WIDTH, unsigned int SHA
 }
 
 
-mat4 ShadowFrameBuffer::projectionViewMatrix() {
+glm::mat4 ShadowFrameBuffer::projectionViewMatrix() {
 	glm::mat4 lightProjection, lightView;
 	glm::mat4 lightSpaceMatrix;
-	glm::vec3 lightPos = vec3(-2.0, 200.0, -1.0);
+	glm::vec3 lightPos = glm::vec3(-2.0, 200.0, -1.0);
 	float near_plane = 1.0f, far_plane = 600.5f*3.4f;
 	lightProjection = glm::ortho(-1000.0f*2.5f, 1000.0f*3.4f, -100.0f*3.4f, 600.0f*3.4f, near_plane, far_plane);
 	lightView = glm::lookAt(lightPos, glm::vec3(0.0f), glm::vec3(0.0, 1.0, 0.0));
@@ -79,5 +79,4 @@ mat4 ShadowFrameBuffer::projectionViewMatrix() {
 
 
 ShadowFrameBuffer::~ShadowFrameBuffer()
-{
-}
+= default;

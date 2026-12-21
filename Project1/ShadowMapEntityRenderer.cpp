@@ -1,7 +1,7 @@
 #include "ShadowMapEntityRenderer.h"
 
 
-void ShadowMapEntityRenderer::render(vector<Entity*> entities)
+void ShadowMapEntityRenderer::render(std::vector<Entity*> entities)
 {
 	shader->start();
 
@@ -35,18 +35,17 @@ void ShadowMapEntityRenderer::unbindAttributes()
 
 void ShadowMapEntityRenderer::prepareInstance(Entity * entity)
 {
-	mat4 modelMatrix = Maths::createTransformationMatrix(entity->position, entity->rotation, entity->scale);
-	mat4 mvpMatrix = projectionViewMatrix * modelMatrix;
+	glm::mat4 modelMatrix = Maths::createTransformationMatrix(entity->position, entity->rotation, entity->scale);
+	glm::mat4 mvpMatrix = projectionViewMatrix * modelMatrix;
 	shader->loadmvpMatrix(mvpMatrix);
 	shader->LoadBoolAnimated(entity->GetMesh()->animated);
 	shader->LoadBoneMatrices(entity->transforms);
 }
 
-ShadowMapEntityRenderer::ShadowMapEntityRenderer(mat4 projectionViewMatrix) : projectionViewMatrix(projectionViewMatrix)
+ShadowMapEntityRenderer::ShadowMapEntityRenderer(glm::mat4 projectionViewMatrix) : projectionViewMatrix(projectionViewMatrix)
 {
 	shader = new ShadowShader();
 }
 
 ShadowMapEntityRenderer::~ShadowMapEntityRenderer()
-{
-}
+= default;

@@ -1,7 +1,7 @@
 #include "ShadowShader.h"
 
 
-void ShadowShader::loadmvpMatrix(mat4 mvpMatrix)
+void ShadowShader::loadmvpMatrix(glm::mat4 mvpMatrix)
 {
 	ShaderProgram::loadMatrix(location_mvpMatrix, mvpMatrix);
 }
@@ -56,5 +56,4 @@ void ShadowShader::LoadBoolAnimated(int value)
 }
 
 ShadowShader::~ShadowShader()
-{
-}
+= default;

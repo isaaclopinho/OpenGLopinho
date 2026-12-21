@@ -7,8 +7,6 @@
 #include "FlareShader.h"
 #include "FlareTexture.h"
 
-using namespace glm;
-using namespace std;
 
 class FlareRenderer
 {
@@ -17,7 +15,7 @@ public:
 	FlareShader * shader;
 	RawModel quad;
 
-	void render(vector<FlareTexture> flares, float brightness);
+	void render(std::vector<FlareTexture> flares, float brightness);
 	void prepare(float brightness);
 	void renderFlare(FlareTexture flare);
 	void endRendering();

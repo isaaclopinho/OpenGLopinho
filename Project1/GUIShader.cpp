@@ -10,8 +10,7 @@ GUIShader::GUIShader() :ShaderProgram("shaders//gui.vs", "shaders//gui.fs")
 }
 
 GUIShader::~GUIShader()
-{
-}
+= default;
 
 void GUIShader::bindAttributes() {
 	bindAttribute(0, "position");
@@ -22,7 +21,7 @@ void GUIShader::getAllUniformLocations() {
 	location_constant = ShaderProgram::getUniformLocation("constant");
 }
 
-void GUIShader::loadTransformationMatrix(mat4 matrix)
+void GUIShader::loadTransformationMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_transformationMatrix, matrix);
 }

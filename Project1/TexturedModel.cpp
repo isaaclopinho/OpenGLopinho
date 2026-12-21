@@ -16,5 +16,4 @@ TexturedModel::TexturedModel(RawModel model, ModelTexture texture): rawModel(mod
 
 
 TexturedModel::~TexturedModel()
-{
-}
+= default;

@@ -12,13 +12,12 @@
 #include <io.h>
 #endif
 
-using namespace std;
 
-typedef struct AudioQueue {
+using AudioQueue = struct AudioQueue {
 	const THEORAPLAY_AudioPacket *audio;
 	int offset;
 	struct AudioQueue *next;
-} AudioQueue;
+};
 
 class Movie
 {

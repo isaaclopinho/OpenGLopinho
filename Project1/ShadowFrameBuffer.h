@@ -24,7 +24,7 @@ public:
 
 	ShadowFrameBuffer();
 	ShadowFrameBuffer(unsigned int SHADOW_WIDTH, unsigned int SHADOW_HEIGHT);
-	mat4 projectionViewMatrix();
+	glm::mat4 projectionViewMatrix();
 	~ShadowFrameBuffer();
 };
 

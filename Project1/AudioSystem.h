@@ -36,8 +36,8 @@ public:
 	void SetTransitionTime(float transitionTime);
 
 private:
-	ALCdevice* device = NULL;
-	ALCcontext* context = NULL;
+	ALCdevice* device = nullptr;
+	ALCcontext* context = nullptr;
 
 	std::unordered_map<std::string, ALuint> musicMap;
 	std::string currentMusic = "";

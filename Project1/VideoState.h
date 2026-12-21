@@ -20,25 +20,23 @@
 #include "Light.h"
 #include "InputManager.h"
 #include "ParticleSystem.h"
-#include "gameSrc/LevelState.h"
-using namespace glm;
-using namespace std;
+#include "GameSrc/LevelState.h"
 
 class VideoState : public State {
 
 
 public:
-	VideoState() {};
+	VideoState() = default;
 
-	~VideoState() {}
+	~VideoState() = default;
 
-	void Update(float dt) {		
+	void Update(float dt) override {		
 		Movie::playfile("res/videos/inicio.ogv", Game::GetInstance()->window, Game::GetInstance()->renderer);
 		InputManager::GetInstance().ResetState();
 		Game::GetInstance()->AddState(new LevelState());
 	};
 
-	void Render() {
+	void Render() override {
 		glClearColor(0, 0, 0, 1.0);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	};

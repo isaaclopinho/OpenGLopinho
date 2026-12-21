@@ -4,7 +4,7 @@
 #include <vector>
 #include <string>
 
-#include "glm/glm.hpp"
+#include <glm/glm.hpp>
 #include <GL/glew.h>
 #include "Light.h"
 #include "RawModel.h"
@@ -33,8 +33,8 @@ class Renderer {
 
 public:
 	AnimatedShader * shader;
-	Renderer(AnimatedShader * shader, mat4 projectionMatrix);
-	void render(vector<Entity*> entities);
+	Renderer(AnimatedShader * shader, glm::mat4 projectionMatrix);
+	void render(std::vector<Entity*> entities);
 	void bindAttributes();
 	void unbindAttributes();
 	void prepareInstance(Entity * go);

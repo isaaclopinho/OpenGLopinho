@@ -34,10 +34,8 @@ void ImageRenderer::cleanUp()
 }
 
 ImageRenderer::ImageRenderer()
-{
-}
+= default;
 
 
 ImageRenderer::~ImageRenderer()
-{
-}
+= default;

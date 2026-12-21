@@ -13,9 +13,9 @@
 class Hitbox: public PhysicsObject{
 public:
     PhysicsObject* owner;
-    Hitbox(btVector3 position, btVector3 rotation, btVector3 scale, Entity* e = NULL);
-    ~Hitbox() {};
-    virtual void Update(float dt);
+    Hitbox(btVector3 position, btVector3 rotation, btVector3 scale, Entity* e = nullptr);
+    ~Hitbox() = default;
+    void Update(float dt) override;
     float dist;
 private:
     

@@ -59,7 +59,7 @@ public:
 		for (int i = 0; i < 6; i++)
 			mouseState[i] = mouseUpdate[i] = controllerAxisValues[i] = 0;
 		for(int x = 0; x < 15; x++){
-        	controllerButtonState[x] = 0;
+        	controllerButtonState[x] = false;
         	controllerButtonUpdate[x] = 0;
     	}
 		if (SDL_IsGameController(0)) {
@@ -67,8 +67,7 @@ public:
 		}
 	}
 
-	~InputManager() {
-	}
+	~InputManager() = default;
 
 	static InputManager& GetInstance() {
 		static InputManager inputManager;

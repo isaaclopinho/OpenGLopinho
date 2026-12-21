@@ -2,13 +2,13 @@
 #include "Debug.h"
 static Uint32 baseticks = 0;
 
-static volatile AudioQueue *audio_queue = NULL;
-static volatile AudioQueue *audio_queue_tail = NULL;
+static volatile AudioQueue *audio_queue = nullptr;
+static volatile AudioQueue *audio_queue_tail = nullptr;
 
 void Movie::ResetVars() {
 	baseticks = 0;
-	audio_queue = NULL;
-	audio_queue_tail = NULL;
+	audio_queue = nullptr;
+	audio_queue_tail = nullptr;
 }
 
 void SDLCALL Movie::audio_callback(void *userdata, Uint8 *stream, int len) {
@@ -47,7 +47,7 @@ void SDLCALL Movie::audio_callback(void *userdata, Uint8 *stream, int len) {
 	}
 
 	if (!audio_queue)
-		audio_queue_tail = NULL;
+		audio_queue_tail = nullptr;
 
 	if (len > 0)
 		memset(dst, '\0', len);
@@ -62,7 +62,7 @@ void Movie::queue_audio(const THEORAPLAY_AudioPacket *audio) {
 
 	item->audio = audio;
 	item->offset = 0;
-	item->next = NULL;
+	item->next = nullptr;
 
 	SDL_LockAudio();
 	if (audio_queue_tail)
@@ -77,9 +77,9 @@ void Movie::queue_audio(const THEORAPLAY_AudioPacket *audio) {
 void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* renderer) {
 	
 	THEORAPLAY_Decoder *decoder = THEORAPLAY_startDecodeFile(fname, 30, THEORAPLAY_VIDFMT_IYUV);
-	const THEORAPLAY_VideoFrame *video = NULL;
-	const THEORAPLAY_AudioPacket *audio = NULL;
-	SDL_Texture *texture = NULL;
+	const THEORAPLAY_VideoFrame *video = nullptr;
+	const THEORAPLAY_AudioPacket *audio = nullptr;
+	SDL_Texture *texture = nullptr;
 	SDL_AudioSpec spec;
 	SDL_Event event;
 	Uint32 framems = 0;
@@ -108,9 +108,9 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 	spec.channels = audio->channels;
 	spec.samples = 2048;
 	spec.callback = audio_callback;
-	initfailed = quit = (initfailed || (SDL_OpenAudio(&spec, NULL) != 0));
+	initfailed = quit = (initfailed || (SDL_OpenAudio(&spec, nullptr) != 0));
 
-	void *pixels = NULL;
+	void *pixels = nullptr;
 	int pitch = 0;
 
 	while (audio) {
@@ -137,7 +137,7 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 
 			if (framems && ((now - video->playms) >= framems)) {
 				const THEORAPLAY_VideoFrame *last = video;
-				while ((video = THEORAPLAY_getVideo(decoder)) != NULL) {
+				while ((video = THEORAPLAY_getVideo(decoder)) != nullptr) {
 					THEORAPLAY_freeVideo(last);
 					last = video;
 					if ((now - video->playms) < framems)
@@ -148,7 +148,7 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 					video = last;
 			}
 
-			SDL_LockTexture(texture, NULL, &pixels, &pitch);
+			SDL_LockTexture(texture, nullptr, &pixels, &pitch);
 			const int w = video->width;
 			const int h = video->height;
 			const Uint8 *y = (const Uint8 *)video->pixels;
@@ -168,14 +168,14 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 			SDL_UnlockTexture(texture);
 
 			THEORAPLAY_freeVideo(video);
-			video = NULL;
+			video = nullptr;
 		}
 		else {
 			SDL_Delay(10);
 		}
 
 		if (contador >= 7) {
-			while ((audio = THEORAPLAY_getAudio(decoder)) != NULL)
+			while ((audio = THEORAPLAY_getAudio(decoder)) != nullptr)
 				queue_audio(audio);
 
 			while (screen && SDL_PollEvent(&event)) {
@@ -192,7 +192,7 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 				}
 			}
 			SDL_RenderClear(renderer);
-			SDL_RenderCopy(renderer, texture, NULL, NULL);
+			SDL_RenderCopy(renderer, texture, nullptr, nullptr);
 			SDL_RenderPresent(renderer);
 
 		}
@@ -201,7 +201,7 @@ void Movie::playfile(const char *fname, SDL_Window *screen, SDL_Renderer* render
 
 	while (!quit) {
 		SDL_LockAudio();
-		quit = (audio_queue == NULL);
+		quit = (audio_queue == nullptr);
 		SDL_UnlockAudio();
 		if (!quit)
 			SDL_Delay(100);

@@ -3,20 +3,18 @@
 #include <string>
 #include "Debug.h"
 
-using namespace std;
-using namespace glm;
 
 class Light
 {
 public:
-	vec3 ambient, diffuse, specular;
+	glm::vec3 ambient, diffuse, specular;
 
-	Light(vec3 ambient, vec3 diffuse, vec3 specular) : 
+	Light(glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular) : 
 		ambient(ambient), diffuse(diffuse), specular(specular) {}
 
-	~Light() { }
+	~Light() = default;
 
-	virtual bool isType(string type) = 0;
+	virtual bool isType(std::string type) = 0;
 
 };
 
@@ -24,47 +22,47 @@ public:
 class DirectionalLight : public Light
 {
 public:
-	vec3 direction;
+	glm::vec3 direction;
 
-	DirectionalLight(vec3 direction, vec3 ambient, vec3 diffuse, vec3 specular) :
+	DirectionalLight(glm::vec3 direction, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular) :
 		Light(ambient, diffuse, specular), direction(direction) {}
 
-	bool isType(string type) { return type == "DirectionalLight"; }
+	bool isType(std::string type) override { return type == "DirectionalLight"; }
 
-	~DirectionalLight() {}
+	~DirectionalLight() = default;
 };
 
 class PointLight : public Light
 {
 public:
-	vec3 position;
+	glm::vec3 position;
 	int distance;
 
-	PointLight(vec3 position, int distance, vec3 ambient, vec3 diffuse, vec3 specular) :
+	PointLight(glm::vec3 position, int distance, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular) :
 		Light(ambient, diffuse, specular), position(position), distance(distance) {}
 
-	bool isType(string type) { return type == "PointLight"; }
+	bool isType(std::string type) override { return type == "PointLight"; }
 
 
-	~PointLight() {}
+	~PointLight() = default;
 };
 
 
 class SpotLight : public Light
 {
 public:
-	vec3 direction;
+	glm::vec3 direction;
 	int distance;
-	vec3 position;
+	glm::vec3 position;
 
 	float cutOff;
 	float outerCutOff;
 
-	SpotLight(vec3 position, vec3 direction, int distance, float cutOff, float outerCutOff, vec3 ambient, vec3 diffuse, vec3 specular) :
+	SpotLight(glm::vec3 position, glm::vec3 direction, int distance, float cutOff, float outerCutOff, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular) :
 	Light(ambient, diffuse, specular), position(position), distance(distance), cutOff(cutOff), outerCutOff(outerCutOff), direction(direction) {}
 
-	bool isType(string type) { return type == "SpotLight"; }
+	bool isType(std::string type) override { return type == "SpotLight"; }
 
-	~SpotLight() {}
+	~SpotLight() = default;
 
 };

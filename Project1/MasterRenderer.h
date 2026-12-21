@@ -13,7 +13,6 @@
 
 
 
-using namespace std;
 class MasterRenderer
 {	
 public:
@@ -21,17 +20,17 @@ public:
 	float NEAR_PLANE = 0.1f;
 	float FAR_PLANE = 1000;
 
-	vec3 color;
-	mat4 lightSpaceMatrix;
+	glm::vec3 color;
+	glm::mat4 lightSpaceMatrix;
 	glm::mat4 projectionMatrix;
 	void createProjectionMatrix();
-	vector<Entity*> entities;
+	std::vector<Entity*> entities;
 
 	float it = 1.0f;
 
 	bool usingShadow;
 
-	unordered_map<ParticleTexture, vector<Particle>> particless;
+	std::unordered_map<ParticleTexture, std::vector<Particle>> particless;
 
 	Renderer *renderer;	
 	SkyboxRenderer *sbRenderer;
@@ -42,7 +41,7 @@ public:
 
 	static void enableCulling();
 	static void disableCulling();
-	void render(SpotLight sun, vector<PointLight> point, DirectionalLight dl, Camera camera);
+	void render(SpotLight sun, std::vector<PointLight> point, DirectionalLight dl, Camera camera);
 	
 	void processEntity(Entity* go);
 	

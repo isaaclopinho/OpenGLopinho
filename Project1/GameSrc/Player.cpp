@@ -1,9 +1,9 @@
 #include "Player.h"
 #include <glm/gtx/rotate_vector.hpp>
-Player* Player::instance = 0;
+Player* Player::instance = nullptr;
 //(mass, shape, position, rotation, scale, inercia, entity);
 
-Player::Player() : entity(Loader::LoadModel("res/hans/hans.dae"), playerPos, playerRot, vec3(1, 1, 1), "Walk", true), PhysicsObject(100, PhysicsShape::Box, btVector3(0,1, -700), btVector3(-90, 0, 0), btVector3(4,6,4), btVector3(), &entity), jump(0.2), invulneravel(1), ataque(1), knockback(0.5), dash(0.5)
+Player::Player() : entity(Loader::LoadModel("res/hans/hans.dae"), playerPos, playerRot, glm::vec3(1, 1, 1), "Walk", true), PhysicsObject(100, PhysicsShape::Box, btVector3(0,1, -700), btVector3(-90, 0, 0), btVector3(4,6,4), btVector3(), &entity), jump(0.2), invulneravel(1), ataque(1), knockback(0.5), dash(0.5)
 {
 	//Initialize Player Variables
 
@@ -28,12 +28,12 @@ Player::Player() : entity(Loader::LoadModel("res/hans/hans.dae"), playerPos, pla
 	for (int i = 0; i < 10; ++i) {
 		char file[100];
 		sprintf(file, "res/sounds/hansScreams/scream%d.wav", i + 1);
-		attackScreams[i] = make_unique<AudioSource>(file, false, false);
+		attackScreams[i] = std::make_unique<AudioSource>(file, false, false);
 	}
 	for (int i = 0; i < 6; ++i) {
 		char file[100];
 		sprintf(file, "res/sounds/sword/Espada %d.wav", i + 1);
-		swordSounds[i] = make_unique<AudioSource>(file, false, true);
+		swordSounds[i] = std::make_unique<AudioSource>(file, false, true);
 	}
 	elapsedTime = 0;
 	playSwordSound = false;
@@ -62,7 +62,7 @@ void Player::Update(float dt) {
 
 	AnimationController(dt);
     
-    if(limitZ != vec2(0,0) && limitX != vec2(0,0)){
+    if(limitZ != glm::vec2(0,0) && limitX != glm::vec2(0,0)){
 
         if (getWorldPosition().z() <= limitZ.x)
             setPosition(btVector3(getWorldPosition().x(), getWorldPosition().y(), limitZ.x));
@@ -171,7 +171,7 @@ void Player::PlayerMove(float horizontalInput, float verticalInput, int newRot, 
 
 	float zForce = velocity;
 
-	vec3 forward = glm::rotate( vec3(0, 0, 1), radians(getPlayerRot().z), vec3(0,1,0));
+	glm::vec3 forward = glm::rotate( glm::vec3(0, 0, 1), glm::radians(getPlayerRot().z), glm::vec3(0,1,0));
 	forward = normalize(forward);
 
 	btVector3 finalForce = btVector3(forward.x * zForce *dt , getVelocity().getY() , forward.z * zForce *dt);
@@ -182,15 +182,15 @@ void Player::PlayerMove(float horizontalInput, float verticalInput, int newRot, 
         setVelocity(finalForce);
         entity.position = playerPos;
         entity.rotation = playerRot;
-        playerRot = vec3(playerRot.x, playerRot.y, playerRot.z + newRot);
+        playerRot = glm::vec3(playerRot.x, playerRot.y, playerRot.z + newRot);
     }
 
 
 
 };
 
-vec3 Player::getForwardVector() {
-	vec3 forward = glm::rotate(vec3(0, 0, 1), radians(getPlayerRot().z), vec3(0, 1, 0));
+glm::vec3 Player::getForwardVector() {
+	glm::vec3 forward = glm::rotate(glm::vec3(0, 0, 1), glm::radians(getPlayerRot().z), glm::vec3(0, 1, 0));
 	forward = normalize(forward);
 	return forward;
 };
@@ -309,7 +309,7 @@ void Player::LoseHP(int hpLoss, btVector3 origin){
         // onde o inimigo está - onde o player está = vetor que aponta do inimigo ao player;
         btVector3 direction = (getWorldPosition() - origin).normalized();
         printf("dir: %f, %f, %f \n", direction.x(), direction.y(), direction.z());
-        direction.setY(abs(direction.y()));
+        direction.setY(std::abs(direction.y()));
         direction.setX(direction.x());
         direction.setZ(direction.z());
         applyForce((direction) * 5000);

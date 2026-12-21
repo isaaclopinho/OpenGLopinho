@@ -2,7 +2,7 @@
 #include "Game.h"
 
 
-glm::mat4 Maths::createTransformationMatrix(glm::vec3 translation, glm::vec3 rotation, vec3 scale)
+glm::mat4 Maths::createTransformationMatrix(glm::vec3 translation, glm::vec3 rotation, glm::vec3 scale)
 {
 	glm::mat4 matrix(1);
 	matrix = glm::translate(matrix, translation);

@@ -5,7 +5,6 @@
 #include "Entity.h"
 #include "TerrainTexturePack.h"
 
-using namespace std;
 class TerrainRenderer
 {
 public:

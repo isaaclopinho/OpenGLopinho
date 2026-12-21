@@ -8,7 +8,6 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-using namespace std;
 
 class ShaderProgram
 {
@@ -18,24 +17,24 @@ public:
 	virtual void getAllUniformLocations() = 0;
 	virtual void bindAttributes() = 0;
 
-	ShaderProgram(string vertexFile, string fragmentFile);
+	ShaderProgram(std::string vertexFile, std::string fragmentFile);
 	~ShaderProgram();
-	GLuint LoadShader(string file, GLenum type);
+	GLuint LoadShader(std::string file, GLenum type);
 
-	void bindAttribute(GLuint attribute, string variableName);
+	void bindAttribute(GLuint attribute, std::string variableName);
 protected:
-	string vertexFile, fragmentFile;
+	std::string vertexFile, fragmentFile;
 	GLuint programID;
 	GLuint vertexShaderID;
 	GLuint fragmentShaderID;
-	string ReadFile(string file);
+	std::string ReadFile(std::string file);
 	void LinkAndValidateProgram();
-	GLint getUniformLocation(string uniformName);
+	GLint getUniformLocation(std::string uniformName);
 	void loadInt(GLint location, GLint value);
 	void loadFloat(GLint location, GLfloat value);
-	void loadVector4D(GLint location, glm::vec4 vector);
-	void loadVector(GLint location, glm::vec3 vector);
-	void load2DVector(GLint location, glm::vec2 vector);
+	void loadVector4D(GLint location, glm::vec4 value);
+	void loadVector(GLint location, glm::vec3 value);
+	void load2DVector(GLint location, glm::vec2 value);
 	void loadBoolean(GLint location, GLboolean value);
 	void loadMatrix(GLint location, glm::mat4 matrix);
 

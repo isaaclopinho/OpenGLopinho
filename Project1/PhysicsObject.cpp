@@ -100,7 +100,7 @@ PhysicsObject::PhysicsObject(float mass, PhysicsShape shape, btVector3 position,
 
 PhysicsObject::~PhysicsObject()
 {
-    if (entity != NULL){
+    if (entity != nullptr){
         delete entity;
     }
 }
@@ -154,7 +154,7 @@ btVector3 PhysicsObject::getWorldRotation(){
 
 void PhysicsObject::Update(float dt)
 {
-    if (entity != NULL) {
+    if (entity != nullptr) {
         entity->Update(dt);
 //        entity->rotation = Maths::bulletToGlm(getWorldRotation()); //corpo fisico do player nao e alterado no update. nao funfa.
 //        entity->rotation.x -= 90;
@@ -165,12 +165,12 @@ void PhysicsObject::Update(float dt)
 }
 
 void PhysicsObject::Render() {
-    if (entity != NULL) MasterRenderer::GetInstance().processEntity(entity);
+    if (entity != nullptr) MasterRenderer::GetInstance().processEntity(entity);
 
 };
 
 glm::vec3 PhysicsObject::getForwardVector(){
-    vec3 forward = glm::rotate(vec3(0, 0, 1), radians(getRot().z), vec3(0, 1, 0));
+    glm::vec3 forward = glm::rotate(glm::vec3(0, 0, 1), glm::radians(getRot().z), glm::vec3(0, 1, 0));
     forward = normalize(forward);
     return forward;
 }

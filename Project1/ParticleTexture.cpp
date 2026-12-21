@@ -7,5 +7,4 @@ ParticleTexture::ParticleTexture(int textureID, int numberOfRows, bool isAddicti
 }
 
 ParticleTexture::~ParticleTexture()
-{
-}
+= default;

@@ -3,7 +3,6 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 
-using namespace glm;
 
 class ModelTexture
 {

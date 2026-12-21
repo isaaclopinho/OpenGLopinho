@@ -7,8 +7,8 @@ public:
 	GLuint location_offset;
 
 	void loadOffset(float v);
-	void bindAttributes();
-	void getAllUniformLocations();
+	void bindAttributes() override;
+	void getAllUniformLocations() override;
 	ContrastShader();
 	~ContrastShader();
 };

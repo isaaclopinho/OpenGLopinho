@@ -11,9 +11,7 @@ TerrainShader::TerrainShader() :ShaderProgram("terrainvertexshader.txt", "terrai
 }
 
 TerrainShader::~TerrainShader()
-{
-	
-}
+= default;
 
 void TerrainShader::connectTextureUnits()
 {
@@ -51,7 +49,7 @@ void TerrainShader::getAllUniformLocations() {
 
 
 void TerrainShader::loadSkyColor(float r, float g, float b) {
-	ShaderProgram::loadVector(location_skyColor, vec3(r, g, b));
+	ShaderProgram::loadVector(location_skyColor, glm::vec3(r, g, b));
 }
 
 void TerrainShader::loadLight(DirectionalLight light) {
@@ -64,19 +62,19 @@ void TerrainShader::loadShineVariables(float damper, float reflectivity) {
 	ShaderProgram::loadFloat(location_reflectivity, reflectivity);
 }
 
-void TerrainShader::loadTransformationMatrix(mat4 matrix)
+void TerrainShader::loadTransformationMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_transformationMatrix, matrix);
 }
 
-void TerrainShader::loadProjectionMatrix(mat4 matrix)
+void TerrainShader::loadProjectionMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_projectionMatrix, matrix);
 }
 
 void TerrainShader::loadViewMatrix(Camera camera)
 {
-	mat4 viewMatrix = Maths::createViewMatrix(camera);
+	glm::mat4 viewMatrix = Maths::createViewMatrix(camera);
 	ShaderProgram::loadMatrix(location_viewMatrix, viewMatrix);
 }
 

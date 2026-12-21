@@ -49,7 +49,7 @@ void Animator::CalcInterpolatedRotation(glm::quat &result, glm::quat a, glm::qua
 Animator::Animator(Mesh * mesh, std::string animationName, bool repeat): mesh(mesh), repeat(repeat)
 {
 	currentAnimation = mesh->animationMap[animationName];
-	nextAnimation = NULL;
+	nextAnimation = nullptr;
 
 	ticksPerSec = currentAnimation->mTicksPerSecond;
 	timeInTicks = 0;
@@ -194,7 +194,7 @@ void Animator::Update(float dt)
 		{
 			currentFrameIndex = 0;
 			currentAnimation = nextAnimation;
-			nextAnimation = NULL;
+			nextAnimation = nullptr;
 
 			state = RUNNING;
 

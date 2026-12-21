@@ -12,24 +12,23 @@ SkyboxShader::SkyboxShader() : ShaderProgram("shaders//skybox.vs", "shaders//sky
 }
 
 SkyboxShader::~SkyboxShader()
-{
-}
+= default;
 
-void SkyboxShader::loadProjectionMatrix(mat4 matrix)
+void SkyboxShader::loadProjectionMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_projectionMatrix, matrix);
 }
 
 void SkyboxShader::loadViewMatrix(Camera camera)
 {
-	mat4 viewMatrix = Maths::createViewMatrix(camera);
+	glm::mat4 viewMatrix = Maths::createViewMatrix(camera);
 	
 	viewMatrix[0][3] = 0;
 	viewMatrix[1][3] = 0;
 	viewMatrix[2][3] = 0;
 
 	rotation += rotation_speed * Game::GetInstance()->GetDeltaTime();
-	viewMatrix = rotate(viewMatrix, radians(rotation), vec3(0, 1, 0));
+	viewMatrix = rotate(viewMatrix, glm::radians(rotation), glm::vec3(0, 1, 0));
 
 	ShaderProgram::loadMatrix(location_viewMatrix, viewMatrix);
 }

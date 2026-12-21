@@ -9,41 +9,41 @@ bool isShaking = false;
 
 void Camera::calculateCameraPosition(float hDistance, float vDistance) {
 	float theta = targetRotation.y + angleAroundTarget;
-	float offsetX = hDistance * sin(radians(theta));
-	float offsetZ = hDistance * cos(radians(theta));
+	float offsetX = hDistance * sin(glm::radians(theta));
+	float offsetZ = hDistance * cos(glm::radians(theta));
 	position.x = targetPosition.x + offsetX;
 	position.y = targetPosition.y - vDistance;
 	position.z = targetPosition.z + offsetZ;
 }
 
 float Camera::calculateHorizontalDistance() {
-	return distanceFromTarget * glm::cos(radians(pitch));
+	return distanceFromTarget * glm::cos(glm::radians(pitch));
 }
 
 float Camera::calculateVerticalDistance() {
-	return distanceFromTarget * glm::sin(radians(pitch));
+	return distanceFromTarget * glm::sin(glm::radians(pitch));
 }
 
 
 
 void Camera::calculateZoom(float z) {
 	distanceFromTarget -= z;
-	cout << "distance: "<<distanceFromTarget << endl;
+	std::cout << "distance: "<<distanceFromTarget << std::endl;
 }
 
 void Camera::calculatePitch(float p) {
 	pitch -= p;
-	cout <<"pitch: "<< pitch << endl;
+	std::cout <<"pitch: "<< pitch << std::endl;
 }
 
 void Camera::calculateAngleAroundPlayer(float a) {
 	angleAroundTarget += a;
 
-	cout << "angle: " << angleAroundTarget << endl;
+	std::cout << "angle: " << angleAroundTarget << std::endl;
 }
 
 
-void Camera::Update(float delta,vec3 pos, vec3 rot) {
+void Camera::Update(float delta,glm::vec3 pos, glm::vec3 rot) {
 
     targetPosition = pos;
     targetRotation = rot;
@@ -80,36 +80,34 @@ void Camera::Update(float delta,vec3 pos, vec3 rot) {
         ApplyShake (PerlinShake (), position);
         //        cout<<"shake"<<endl;
     }
-    cout << "new pos: " << position.x << " " << position.y << endl;
+    std::cout << "new pos: " << position.x << " " << position.y << std::endl;
     yaw = - (targetRotation.y + angleAroundTarget);
 
     viewMatrix = Maths::createViewMatrix(*this);
 }
 
-void Camera::move(vec3 pos) { 
+void Camera::move(glm::vec3 pos) { 
 	position += pos; 
 }
 
-Camera::Camera() : position(vec3(0)) {
+Camera::Camera() : position(glm::vec3(0)) {
 	projectionMatrix = Maths::createProjectionMatrix(FOV, NEAR_PLANE, FAR_PLANE);
 	viewMatrix = Maths::createViewMatrix(*this);
 }
 
-Camera::Camera(vec3 position) : position(position) {
+Camera::Camera(glm::vec3 position) : position(position) {
 	projectionMatrix = Maths::createProjectionMatrix(FOV, NEAR_PLANE, FAR_PLANE);
 	viewMatrix = Maths::createViewMatrix(*this);
 }
 
-Camera::~Camera() {
+Camera::~Camera() = default;
 
-}
-
-void Camera::ApplyShake(vec2 noise, vec3 pos){
-    vec3 newPosition = position;
+void Camera::ApplyShake(glm::vec2 noise, glm::vec3 pos){
+    glm::vec3 newPosition = position;
     newPosition.x = noise.x;
     newPosition.y = noise.y;
     newPosition.z = 0;
-    cout << "old pos: " << position.x << " " << position.y << endl;
+    std::cout << "old pos: " << position.x << " " << position.y << std::endl;
     position += newPosition;
 }
 
@@ -121,18 +119,18 @@ void Camera::DisableShake(){
     isShaking = false;
 }
 
-vec2 Camera::PerlinShake(){
-    vec2 result;
+glm::vec2 Camera::PerlinShake(){
+    glm::vec2 result;
     float time = SDL_GetTicks() / 1000.0f;
 //    cout << "time: " << time << endl;
     
     float seed = time * frequency;
     
-    cout << "perlin: " << glm::clamp(glm::perlin(vec2(seed, 0.0f)), 0.0f, 1.0f) << endl;
+    std::cout << "perlin: " << glm::clamp(glm::perlin(glm::vec2(seed, 0.0f)), 0.0f, 1.0f) << std::endl;
     
-    result.x = glm::clamp(glm::perlin(vec2(seed, 0.0f)), 0.0f, 1.0f);
-    result.y = glm::clamp(glm::perlin(vec2(0.0f, seed)), 0.0f, 1.0f);
-    cout << "result: " << result.x << " " << result.y << endl;
+    result.x = glm::clamp(glm::perlin(glm::vec2(seed, 0.0f)), 0.0f, 1.0f);
+    result.y = glm::clamp(glm::perlin(glm::vec2(0.0f, seed)), 0.0f, 1.0f);
+    std::cout << "result: " << result.x << " " << result.y << std::endl;
     result = result * magnitude;
     
     return result;

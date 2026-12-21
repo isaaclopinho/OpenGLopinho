@@ -1,0 +1,14 @@
+# Modernization checks (run: clang-tidy -p build-tidy <file>)
+Checks: >
+  -*,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-deprecated-headers,
+  modernize-redundant-void-arg,
+  modernize-use-bool-literals,
+  modernize-use-equals-default,
+  modernize-use-using,
+  modernize-loop-convert,
+  modernize-make-unique,
+  modernize-use-starts-ends-with
+HeaderFilterRegex: '.*Project1[/\\](GameSrc[/\\])?[A-Z][^/\\]*$'

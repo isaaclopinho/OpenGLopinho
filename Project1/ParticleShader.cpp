@@ -8,10 +8,9 @@ ParticleShader::ParticleShader() : ShaderProgram("shaders//particle.vs", "shader
 }
 
 ParticleShader::~ParticleShader()
-{
-}
+= default;
 
-void ParticleShader::loadProjectionMatrix(mat4 matrix)
+void ParticleShader::loadProjectionMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_projectionMatrix, matrix);
 }

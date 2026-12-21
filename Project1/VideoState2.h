@@ -21,26 +21,24 @@
 #include "Light.h"
 #include "InputManager.h"
 #include "ParticleSystem.h"
-#include "gameSrc/LevelState.h"
+#include "GameSrc/LevelState.h"
 #include "MenuState.h"
-using namespace glm;
-using namespace std;
 
 class VideoState2 : public State {
 
 
 public:
-	VideoState2() {};
+	VideoState2() = default;
 
-	~VideoState2() {}
+	~VideoState2() = default;
 
-	void Update(float dt) {
+	void Update(float dt) override {
 		Movie::playfile("res/videos/a.ogv", Game::GetInstance()->window, Game::GetInstance()->renderer);
 		Game::GetInstance()->AddState(new MenuState());
 		
 	};
 
-	void Render() {
+	void Render() override {
 		glClearColor(0, 0, 0, 1.0);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	};

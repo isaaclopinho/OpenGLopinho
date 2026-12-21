@@ -24,9 +24,7 @@ Boss::Boss(float mass, PhysicsShape shape, btVector3 inercia, Entity* e): Physic
 
 }
 
-Boss::~Boss(){
-    
-}
+Boss::~Boss()= default;
 
 void Boss::RecieveDamage(int damage){
     hp -= damage;
@@ -36,21 +34,21 @@ void Boss::RecieveDamage(int damage){
 }
 
 void Boss::Update(float dt){
-    if (entity != NULL) {
+    if (entity != nullptr) {
         entity->Update(dt);
         entity->position = Maths::bulletToGlm(getWorldPosition());
         entity->position.y += getScale().getY()/4;
     }
     cd.Update(dt);
     btVector3 position = Maths::glmToBullet(glm::lerp(Maths::bulletToGlm(getWorldPosition()), Maths::bulletToGlm(Player::getInstance()->getWorldPosition()), dt * 1));
-    vec3 dir = Maths::bulletToGlm(Player::getInstance()->getWorldPosition() - getWorldPosition());
+    glm::vec3 dir = Maths::bulletToGlm(Player::getInstance()->getWorldPosition() - getWorldPosition());
     
-    float ang = angle(normalize(dir), vec3(0, 0, 1));
+    float ang = angle(normalize(dir), glm::vec3(0, 0, 1));
     
     if (getWorldPosition().getX() >= Player::getInstance()->getWorldPosition().getX())
-        ang = -angle(normalize(dir), vec3(0, 0, 1));
+        ang = -angle(normalize(dir), glm::vec3(0, 0, 1));
     
-    entity->rotation = vec3(entity->rotation.x, entity->rotation.y, degrees(ang));
+    entity->rotation = glm::vec3(entity->rotation.x, entity->rotation.y, glm::degrees(ang));
     
     btVector3 rotation = (Player::getInstance()->getWorldPosition() - getWorldPosition()).normalized();
     
@@ -63,7 +61,7 @@ void Boss::Update(float dt){
     }
     
 
-	if (limitZ != vec2(0, 0) && limitX != vec2(0, 0)) {
+	if (limitZ != glm::vec2(0, 0) && limitX != glm::vec2(0, 0)) {
 
 		if (getWorldPosition().z() <= limitZ.x)
 			setPosition(btVector3(getWorldPosition().x(), getWorldPosition().y(), limitZ.x));

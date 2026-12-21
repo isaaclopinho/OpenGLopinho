@@ -8,8 +8,6 @@
 #include "RawModel.h"
 #include "Loader.h"
 #include <string>
-using namespace glm;
-using namespace std;
 
 class OBJLoader
 {

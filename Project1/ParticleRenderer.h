@@ -17,12 +17,12 @@ public:
 
 	int vbo;
 
-	ParticleRenderer(ParticleShader * shader, mat4 proj);
+	ParticleRenderer(ParticleShader * shader, glm::mat4 proj);
 	~ParticleRenderer();
-	void updateModelViewMatrix(vec3 pos, float rotation, float scale, mat4 view, vector<float> &f);
-	void storeMatrixData(mat4 matrix, vector<float> &f);
-	void storeTexCoords(Particle particle, vector<float> &f);
-	void render(unordered_map<ParticleTexture, vector<Particle>> particles, Camera camera);
+	void updateModelViewMatrix(glm::vec3 pos, float rotation, float scale, glm::mat4 view, std::vector<float> &f);
+	void storeMatrixData(glm::mat4 matrix, std::vector<float> &f);
+	void storeTexCoords(Particle particle, std::vector<float> &f);
+	void render(std::unordered_map<ParticleTexture, std::vector<Particle>> particles, Camera camera);
 	void cleanUp();
 	void prepare();
 	void finishRendering();

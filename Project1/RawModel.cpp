@@ -9,5 +9,4 @@ RawModel::RawModel(GLuint vaoID, int vertexCount): vaoID(vaoID), vertexCount(ver
 }
 
 RawModel::~RawModel()
-{
-}
+= default;

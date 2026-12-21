@@ -3,7 +3,6 @@
 #include <glm/glm.hpp>
 #include "Maths.h"
 
-using namespace glm;
 
 class SkyboxShader : public ShaderProgram
 {
@@ -17,12 +16,12 @@ public:
 	float rotation = 0;
 	float rotation_speed = 1;
 
-	void loadProjectionMatrix(mat4 matrix);
+	void loadProjectionMatrix(glm::mat4 matrix);
 	void loadViewMatrix(Camera camera);
-	void bindAttributes();
+	void bindAttributes() override;
 	void LoadBlend(float b);
 	void connectTextureUnits();
-	void getAllUniformLocations();
+	void getAllUniformLocations() override;
 	SkyboxShader();
 	~SkyboxShader();
 };

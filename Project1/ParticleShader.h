@@ -3,7 +3,6 @@
 #include "Camera.h"
 #include <glm/glm.hpp>
 
-using namespace glm;
 
 class ParticleShader : public ShaderProgram
 {
@@ -14,9 +13,9 @@ public:
 	
 	ParticleShader();
 	~ParticleShader();
-	void loadProjectionMatrix(mat4 matrix);
-	void bindAttributes();
+	void loadProjectionMatrix(glm::mat4 matrix);
+	void bindAttributes() override;
 	void loadNumberOfRows(float rows);
-	void getAllUniformLocations();
+	void getAllUniformLocations() override;
 };
 

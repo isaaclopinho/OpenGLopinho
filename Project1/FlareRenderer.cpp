@@ -2,12 +2,12 @@
 #include "Game.h"
 
 
-void FlareRenderer::render(vector<FlareTexture> flares, float brightness)
+void FlareRenderer::render(std::vector<FlareTexture> flares, float brightness)
 {
 
 	prepare(brightness);
-	for (int i = 0; i < flares.size(); i++) {
-		renderFlare(flares[i]);
+	for (const auto & flare : flares) {
+		renderFlare(flare);
 	}
 	endRendering();
 }
@@ -31,9 +31,9 @@ void FlareRenderer::renderFlare(FlareTexture flare)
 	glBindTexture(GL_TEXTURE_2D, flare.texture);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE);
 
-	vec2 scale = vec2(flare.scale, flare.scale * Game::GetInstance()->GetAspectRatio());
-	vec2 centerPos = flare.screenPos;
-	vec4 transform = vec4(centerPos.x, centerPos.y, scale.x, scale.y);
+	glm::vec2 scale = glm::vec2(flare.scale, flare.scale * Game::GetInstance()->GetAspectRatio());
+	glm::vec2 centerPos = flare.screenPos;
+	glm::vec4 transform = glm::vec4(centerPos.x, centerPos.y, scale.x, scale.y);
 	shader->loadTransform(transform);
 	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
@@ -50,7 +50,7 @@ void FlareRenderer::endRendering()
 
 FlareRenderer::FlareRenderer()
 {
-	vector<vec2> POSITIONS = {vec2 (-0.5f, -0.5f), vec2(-0.5f, 0.5f), vec2(0.5f, -0.5f), vec2(0.5f, 0.5f) };
+	std::vector<glm::vec2> POSITIONS = {glm::vec2 (-0.5f, -0.5f), glm::vec2(-0.5f, 0.5f), glm::vec2(0.5f, -0.5f), glm::vec2(0.5f, 0.5f) };
 
 	quad = Loader::loadToVAO(POSITIONS);
 	shader = new FlareShader();
@@ -59,5 +59,4 @@ FlareRenderer::FlareRenderer()
 
 
 FlareRenderer::~FlareRenderer()
-{
-}
+= default;

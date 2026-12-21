@@ -6,8 +6,7 @@ GameObjectTest::GameObjectTest(Entity entity) : entity(entity), GameObject()
 }
 
 GameObjectTest::~GameObjectTest()
-{
-}
+= default;
 
 void GameObjectTest::Update(float dt)
 {

@@ -17,9 +17,7 @@ Enemy::Enemy(float mass, PhysicsShape shape, btVector3 inercia, Entity* e): Phys
 
     currentState = EnemyStates::IDLE;
 }
-Enemy::~Enemy(){
-    
-}
+Enemy::~Enemy()= default;
 
 void Enemy::Update(float dt){
     PhysicsObject::Update(dt);
@@ -64,14 +62,14 @@ void Enemy::Update(float dt){
                 }
                 else {
                     btVector3 position = Maths::glmToBullet(glm::lerp(Maths::bulletToGlm(getWorldPosition()), Maths::bulletToGlm(Player::getInstance()->getWorldPosition()), dt * 1));
-                    vec3 dir = Maths::bulletToGlm(Player::getInstance()->getWorldPosition() - getWorldPosition());
+                    glm::vec3 dir = Maths::bulletToGlm(Player::getInstance()->getWorldPosition() - getWorldPosition());
                     
-                    float ang = angle(normalize(dir), vec3(0, 0, 1));
+                    float ang = angle(normalize(dir), glm::vec3(0, 0, 1));
                     
                     if (getWorldPosition().getX() >= Player::getInstance()->getWorldPosition().getX())
-                        ang = -angle(normalize(dir), vec3(0, 0, 1));
+                        ang = -angle(normalize(dir), glm::vec3(0, 0, 1));
                     
-                    entity->rotation = vec3(entity->rotation.x, entity->rotation.y, degrees(ang));
+                    entity->rotation = glm::vec3(entity->rotation.x, entity->rotation.y, glm::degrees(ang));
                     
                     btVector3 rotation = (Player::getInstance()->getWorldPosition() - getWorldPosition()).normalized();
 //                    printf("%f, %f, %f\n", rotation.x(), rotation.y(), rotation.z());
@@ -111,7 +109,7 @@ void Enemy::Update(float dt){
 
 
 
-	if (limitZ != vec2(0, 0) && limitX != vec2(0, 0)) {
+	if (limitZ != glm::vec2(0, 0) && limitX != glm::vec2(0, 0)) {
 
 		if (getWorldPosition().z() <= limitZ.x)
 			setPosition(btVector3(getWorldPosition().x(), getWorldPosition().y(), limitZ.x));

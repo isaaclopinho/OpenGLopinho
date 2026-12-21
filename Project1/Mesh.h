@@ -14,8 +14,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/gtx/quaternion.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include <gl/glew.h>
-#include <IL/ilut.h>
+#include <GL/glew.h>
 #include "Maths.h"
 #include "Loader.h"
 #include "ModelTexture.h"
@@ -41,7 +40,7 @@ public:
 	}
 	
 
-	void BoneTransform(float timeInSeconds, std::vector<glm::mat4>& transforms, string animationName);
+	void BoneTransform(float timeInSeconds, std::vector<glm::mat4>& transforms, std::string animationName);
 	//std::vector<glm::mat4> transforms;
 	//Cached transformations of each Frame of an Animation
 	std::unordered_map<std::string, std::vector<std::vector<glm::mat4>>> cachedTransformations;
@@ -132,10 +131,10 @@ private:
 
 	std::vector<MeshEntry> mEntries;
 
-	vector<ModelTexture*> mTextures;
-	vector<ModelTexture*> mNormalMaps;
-	vector<ModelTexture*> mSpecularMaps;
-	vector<ModelTexture*> mEmissiveMaps;
+	std::vector<ModelTexture*> mTextures;
+	std::vector<ModelTexture*> mNormalMaps;
+	std::vector<ModelTexture*> mSpecularMaps;
+	std::vector<ModelTexture*> mEmissiveMaps;
 
 	unsigned int mNumofBones;
 

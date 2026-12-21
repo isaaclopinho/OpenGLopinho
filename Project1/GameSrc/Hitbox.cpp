@@ -6,7 +6,7 @@
 //  Copyright © 2018 Thiago Dantas. All rights reserved.
 //
 
-#include <stdio.h>
+#include <cstdio>
 #include "Hitbox.h"
 
 
@@ -19,7 +19,7 @@ Hitbox::Hitbox(btVector3 position, btVector3 rotation, btVector3 scale, Entity* 
 }
 
 void Hitbox::Update(float dt){
-    if (owner != NULL ){
+    if (owner != nullptr ){
         if (!owner->Remove()){
             btVector3 ownerPos = owner->getWorldPosition();
             ownerPos.setY(ownerPos.getY()+5);

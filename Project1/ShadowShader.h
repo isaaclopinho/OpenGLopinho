@@ -4,7 +4,6 @@
 #include "Maths.h"
 #include <vector>
 
-using namespace glm;
 
 class ShadowShader :
 	public ShaderProgram
@@ -14,11 +13,11 @@ public:
 	GLuint location_animated;
 	int lgBones[100];
 
-	void loadmvpMatrix(mat4 mvpMatrix);
+	void loadmvpMatrix(glm::mat4 mvpMatrix);
 	void LoadBoolAnimated(int value);
-	void LoadBoneMatrices(vector<glm::mat4> matrices);
-	void bindAttributes();
-	void getAllUniformLocations();
+	void LoadBoneMatrices(std::vector<glm::mat4> matrices);
+	void bindAttributes() override;
+	void getAllUniformLocations() override;
 	ShadowShader();
 	~ShadowShader();
 };

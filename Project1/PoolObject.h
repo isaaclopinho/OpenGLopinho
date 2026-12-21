@@ -3,6 +3,6 @@
 class PoolObject
 {
 public:
-	virtual PoolObject *clone(void) const = 0;
-	virtual void reset(void) = 0;
+	virtual PoolObject *clone() const = 0;
+	virtual void reset() = 0;
 };

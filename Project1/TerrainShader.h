@@ -22,13 +22,13 @@ private:
 	GLint location_blendMap;
 public:
 	void connectTextureUnits();
-	void bindAttributes();
-	void getAllUniformLocations();
+	void bindAttributes() override;
+	void getAllUniformLocations() override;
 	void loadSkyColor(float r, float g, float b);
 	void loadLight(DirectionalLight light);
 	void loadShineVariables(float damper, float reflectivity);
-	void loadTransformationMatrix(mat4 matrix);
-	void loadProjectionMatrix(mat4 matrix);
+	void loadTransformationMatrix(glm::mat4 matrix);
+	void loadProjectionMatrix(glm::mat4 matrix);
 	void loadViewMatrix(Camera camera);
 	TerrainShader();
 	~TerrainShader();

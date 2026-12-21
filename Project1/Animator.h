@@ -3,18 +3,18 @@
 #include <string>
 #include <unordered_map>
 
-#include "assimp/anim.h"
+#include <assimp/anim.h>
 
 #include "Mesh.h"
 
-typedef struct KeyFrame {
+using KeyFrame = struct KeyFrame {
 	float time;
 	aiVector3D positions;
 	aiVector3D scaling;
 	aiQuaternion rotation;
 	aiNodeAnim* nodeAnim;
 	int frameIndex;
-} KeyFrame;
+};
 
 class Animator {
 	enum STATE {

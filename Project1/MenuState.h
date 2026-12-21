@@ -22,20 +22,18 @@
 #include "ParticleSystem.h"
 #include "AudioSource.h"
 #include <glm/gtx/compatibility.hpp>
-using namespace glm;
-using namespace std;
 
 class MenuState : public State {
 
 
-	vector<GLuint> texturesID;
-	vector<GLuint> textureStart;
-	vector<GLuint> textureExit;
-	vector<GLuint> textureIcone;
+	std::vector<GLuint> texturesID;
+	std::vector<GLuint> textureStart;
+	std::vector<GLuint> textureExit;
+	std::vector<GLuint> textureIcone;
 
 
 
-	vector<GUITexture> guiMenu;
+	std::vector<GUITexture> guiMenu;
 	GUIRenderer guirenderer = GUIRenderer();
 
 	float time = 0;
@@ -71,14 +69,14 @@ public:
 
 		for (int i = 1; i <= frames; i++) {
 			//std::cout << "res/menu/animation/sp (" + to_string(i) + ").png" << endl;
-			GLuint g = Loader::LoadTexture("res/menu/animation/sp (" + to_string(i) + ").png");
+			GLuint g = Loader::LoadTexture("res/menu/animation/sp (" + std::to_string(i) + ").png");
 			texturesID.emplace_back(g);
 		}
 
 		for (int i = 1; i <= 12; i++) {
 			//std::cout << "res/menu/start/sp (" + to_string(i) + ").png" << endl;
-			GLuint g = Loader::LoadTexture("res/menu/start/sp (" + to_string(i) + ").png");
-			GLuint g2 = Loader::LoadTexture("res/menu/exit/sp (" + to_string(i) + ").png");
+			GLuint g = Loader::LoadTexture("res/menu/start/sp (" + std::to_string(i) + ").png");
+			GLuint g2 = Loader::LoadTexture("res/menu/exit/sp (" + std::to_string(i) + ").png");
 			textureStart.emplace_back(g);
 			textureExit.emplace_back(g2);
 		}
@@ -86,7 +84,7 @@ public:
 
 		for (int i = 1; i <= 60; i++) {
 			//std::cout << "res/menu/icone2/sp (" + to_string(i) + ").png" << endl;
-			GLuint g = Loader::LoadTexture("res/menu/icone2/sp (" + to_string(i) + ").png");
+			GLuint g = Loader::LoadTexture("res/menu/icone2/sp (" + std::to_string(i) + ").png");
 			textureIcone.emplace_back(g);
 		}
 
@@ -95,22 +93,21 @@ public:
 		float offset = 0.0f;
 
 
-		guiMenu.emplace_back(GUITexture(texturesID[0], vec2(0,0), vec2(1,1)));
-		guiMenu.emplace_back(GUITexture(textureStart[0], vec2(0.57f, -0.10 - offset), vec2(125.0f / 1280.0f, 88.0f/720.0f)*1.1f ));
-		guiMenu.emplace_back(GUITexture(textureExit[0], vec2(0.57f, -0.40 - offset), vec2(93.0f / 1280.0f, 83.0f / 720.0f)* 1.1f ));
-		guiMenu.emplace_back(GUITexture(textureIcone[0], vec2(0.57f, 0.35f - offset), vec2(277.0f / 1280.0f, 143.0f / 720.0f) * 1.5f));
-		guiMenu.emplace_back(Loader::LoadTexture("res/menu/desc.png"), vec2(0, 0.9f), vec2(1, 50.0f/ 720.0f));
+		guiMenu.emplace_back(GUITexture(texturesID[0], glm::vec2(0,0), glm::vec2(1,1)));
+		guiMenu.emplace_back(GUITexture(textureStart[0], glm::vec2(0.57f, -0.10 - offset), glm::vec2(125.0f / 1280.0f, 88.0f/720.0f)*1.1f ));
+		guiMenu.emplace_back(GUITexture(textureExit[0], glm::vec2(0.57f, -0.40 - offset), glm::vec2(93.0f / 1280.0f, 83.0f / 720.0f)* 1.1f ));
+		guiMenu.emplace_back(GUITexture(textureIcone[0], glm::vec2(0.57f, 0.35f - offset), glm::vec2(277.0f / 1280.0f, 143.0f / 720.0f) * 1.5f));
+		guiMenu.emplace_back(Loader::LoadTexture("res/menu/desc.png"), glm::vec2(0, 0.9f), glm::vec2(1, 50.0f/ 720.0f));
 
-		fireSource = make_unique<AudioSource>("res/sounds/fireplace.wav", true); fireSource->SetGain(10);
-		cicadaSource = make_unique<AudioSource>("res/sounds/cicada.wav", true); cicadaSource->SetGain(10);
-		forestSource = make_unique<AudioSource>("res/sounds/forest.wav", true); forestSource->SetPosition(0, -10, 0);
+		fireSource = std::make_unique<AudioSource>("res/sounds/fireplace.wav", true); fireSource->SetGain(10);
+		cicadaSource = std::make_unique<AudioSource>("res/sounds/cicada.wav", true); cicadaSource->SetGain(10);
+		forestSource = std::make_unique<AudioSource>("res/sounds/forest.wav", true); forestSource->SetPosition(0, -10, 0);
 		
 	};
 
-	~MenuState() {
-	}
+	~MenuState() = default;
 
-	void Update(float dt) {
+	void Update(float dt) override {
 		
 		if (c == 0) {
 			if (fireSource->IsPlaying())
@@ -231,7 +228,7 @@ public:
 			forestSource->SetGain((1-t));
 
 			for(int i=1; i<guiMenu.size(); i++)
-				guiMenu[i].constant = lerp(1.0f, 0.0f, t);
+				guiMenu[i].constant = glm::lerp(1.0f, 0.0f, t);
 
 
 			if (time >= 1.0f / (float)30) {
@@ -256,7 +253,7 @@ public:
 
 	};
 
-	void Render() {
+	void Render() override {
 		glClearColor(1, 1, 1, 1.0);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 		guirenderer.render(guiMenu);

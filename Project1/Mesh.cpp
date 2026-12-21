@@ -39,7 +39,7 @@ Mesh::Mesh(std::string filename)
 	VAO = 0;
 	memset(&mBuffers, 0, sizeof(unsigned int)*NUMOFVBS);
 	mNumofBones = 0;
-	mpScene = NULL;
+	mpScene = nullptr;
 	animated = 0;
 	LoadMesh(filename);
 }
@@ -65,7 +65,7 @@ bool Mesh::LoadMesh(const std::string filename)
 	/*aiImportFile(filename.c_str(), aiProcess_Triangulate
 	| aiProcess_GenSmoothNormals | aiProcess_JoinIdenticalVertices);*/
 
-	if (mpScene != NULL) {
+	if (mpScene != nullptr) {
 		aiMatrix4x4 global = mpScene->mRootNode->mTransformation;
 		mGlobalInverseTransform = Maths::Mat4FromAiMat4(global.Inverse());
 
@@ -83,9 +83,9 @@ void Mesh::Render()
 {
 	glBindVertexArray(VAO);
 
-	for (unsigned int i = 0; i < mEntries.size(); i++) {
+	for (auto & mEntrie : mEntries) {
 
-		const unsigned int materialIndex = mEntries[i].materialIndex;
+		const unsigned int materialIndex = mEntrie.materialIndex;
 
 		if (materialIndex < mTextures.size()) {
 			
@@ -101,7 +101,7 @@ void Mesh::Render()
 			
 		}
 
-		glDrawElementsBaseVertex(GL_TRIANGLES, mEntries[i].numIndices, GL_UNSIGNED_INT, (void*)(sizeof(unsigned int)*mEntries[i].baseIndex), mEntries[i].baseVertex);
+		glDrawElementsBaseVertex(GL_TRIANGLES, mEntrie.numIndices, GL_UNSIGNED_INT, (void*)(sizeof(unsigned int)*mEntrie.baseIndex), mEntrie.baseVertex);
 	}
 	
 	glBindVertexArray(0);
@@ -112,7 +112,7 @@ void Mesh::LoadAnimations()
 	for (unsigned int i = 0; i < mpScene->mNumAnimations; i++) {
 		aiAnimation* aux = mpScene->mAnimations[i];
 
-		cout << aux->mName.C_Str() << endl;
+		std::cout << aux->mName.C_Str() << std::endl;
 
 		animationMap[aux->mName.C_Str()] = aux;
 
@@ -192,35 +192,35 @@ bool Mesh::InitFromScene(const aiScene * pScene, const std::string filename)
 	glBindBuffer(GL_ARRAY_BUFFER, mBuffers[POSVB]);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(positions[0]) * positions.size(), &positions[0], GL_STATIC_DRAW);
 	glEnableVertexAttribArray(POSITION_LOCATION);
-	glVertexAttribPointer(POSITION_LOCATION, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glVertexAttribPointer(POSITION_LOCATION, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
 
 	glBindBuffer(GL_ARRAY_BUFFER, mBuffers[TEXCVB]);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(texCoords[0]) * texCoords.size(), &texCoords[0], GL_STATIC_DRAW);
 	glEnableVertexAttribArray(TEX_COORD_LOCATION);
-	glVertexAttribPointer(TEX_COORD_LOCATION, 2, GL_FLOAT, GL_FALSE, 0, 0);
+	glVertexAttribPointer(TEX_COORD_LOCATION, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
 
 	glBindBuffer(GL_ARRAY_BUFFER, mBuffers[NORMVB]);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(normals[0]) * normals.size(), &normals[0], GL_STATIC_DRAW);
 	glEnableVertexAttribArray(NORMAL_LOCATION);
-	glVertexAttribPointer(NORMAL_LOCATION, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glVertexAttribPointer(NORMAL_LOCATION, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
 
 	//if (bones.size() > 0) {
 
 	std::vector<unsigned int> auxIDs;
 	std::vector<float> auxWeights;
 
-	for (unsigned int k = 0; k < bones.size(); k++) {
-		auxIDs.emplace_back(bones[k].IDs[0]);
-		auxIDs.emplace_back(bones[k].IDs[1]);
-		auxIDs.emplace_back(bones[k].IDs[2]);
-		auxIDs.emplace_back(bones[k].IDs[3]);
+	for (auto & bone : bones) {
+		auxIDs.emplace_back(bone.IDs[0]);
+		auxIDs.emplace_back(bone.IDs[1]);
+		auxIDs.emplace_back(bone.IDs[2]);
+		auxIDs.emplace_back(bone.IDs[3]);
 
-		float normalize = bones[k].weights[0] + bones[k].weights[1] + bones[k].weights[2] + bones[k].weights[3];
+		float normalize = bone.weights[0] + bone.weights[1] + bone.weights[2] + bone.weights[3];
 
-		auxWeights.emplace_back(bones[k].weights[0] / normalize);
-		auxWeights.emplace_back(bones[k].weights[1] / normalize);
-		auxWeights.emplace_back(bones[k].weights[2] / normalize);
-		auxWeights.emplace_back(bones[k].weights[3] / normalize);
+		auxWeights.emplace_back(bone.weights[0] / normalize);
+		auxWeights.emplace_back(bone.weights[1] / normalize);
+		auxWeights.emplace_back(bone.weights[2] / normalize);
+		auxWeights.emplace_back(bone.weights[3] / normalize);
 	}
 	/*
 	glBindBuffer(GL_ARRAY_BUFFER, mBuffers[BONEVB]);
@@ -233,12 +233,12 @@ bool Mesh::InitFromScene(const aiScene * pScene, const std::string filename)
 	glBindBuffer(GL_ARRAY_BUFFER, mBuffers[BONEVB]);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(auxIDs[0]) * auxIDs.size(), &auxIDs[0], GL_STATIC_DRAW);
 	glEnableVertexAttribArray(BONE_ID_LOCATION);
-	glVertexAttribIPointer(BONE_ID_LOCATION, 4, GL_INT, 0, 0);
+	glVertexAttribIPointer(BONE_ID_LOCATION, 4, GL_INT, 0, nullptr);
 
 	glBindBuffer(GL_ARRAY_BUFFER, mBuffers[BONEWEIGHT]);
 	glBufferData(GL_ARRAY_BUFFER, sizeof(auxWeights[0]) * auxWeights.size(), &auxWeights[0], GL_STATIC_DRAW);
 	glEnableVertexAttribArray(BONE_WEIGHT_LOCATION);
-	glVertexAttribPointer(BONE_WEIGHT_LOCATION, 4, GL_FLOAT, GL_FALSE, 0, 0);
+	glVertexAttribPointer(BONE_WEIGHT_LOCATION, 4, GL_FLOAT, GL_FALSE, 0, nullptr);
 
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mBuffers[INDEXBUFFER]);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices[0]) * indices.size(), &indices[0], GL_STATIC_DRAW);
@@ -302,7 +302,7 @@ bool Mesh::InitMaterials(const aiScene * pScene, const std::string filename)
 			aiString path;
 
 			//std::cout << "diffuse " << i << std::endl;
-			if (pMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &path, NULL, NULL, NULL, NULL, NULL) == AI_SUCCESS) {
+			if (pMaterial->GetTexture(aiTextureType_DIFFUSE, 0, &path, nullptr, nullptr, nullptr, nullptr, nullptr) == AI_SUCCESS) {
 				std::string fullpath = Dir + "/" + path.data;
 
 				mTextures[i] = new ModelTexture(Loader::LoadTexture(fullpath));
@@ -337,7 +337,7 @@ bool Mesh::InitMaterials(const aiScene * pScene, const std::string filename)
 
 		if (pMaterial->GetTextureCount(aiTextureType_NORMALS) > 0) {
 			aiString path;
-			if (pMaterial->GetTexture(aiTextureType_NORMALS, 0, &path, NULL, NULL, NULL, NULL, NULL) == AI_SUCCESS) {
+			if (pMaterial->GetTexture(aiTextureType_NORMALS, 0, &path, nullptr, nullptr, nullptr, nullptr, nullptr) == AI_SUCCESS) {
 				std::string fullpath = Dir + "/" + path.data;
 
 				mNormalMaps[i] = new ModelTexture( Loader::LoadTexture(fullpath));
@@ -347,7 +347,7 @@ bool Mesh::InitMaterials(const aiScene * pScene, const std::string filename)
 
 		if (pMaterial->GetTextureCount(aiTextureType_EMISSIVE) > 0) {
 			aiString path;
-			if (pMaterial->GetTexture(aiTextureType_EMISSIVE, 0, &path, NULL, NULL, NULL, NULL, NULL) == AI_SUCCESS) {
+			if (pMaterial->GetTexture(aiTextureType_EMISSIVE, 0, &path, nullptr, nullptr, nullptr, nullptr, nullptr) == AI_SUCCESS) {
 				std::string fullpath = Dir + "/" + path.data;
 				mEmissiveMaps[i] = new ModelTexture( Loader::LoadTexture(fullpath));
 			}
@@ -355,7 +355,7 @@ bool Mesh::InitMaterials(const aiScene * pScene, const std::string filename)
 
 		if (pMaterial->GetTextureCount(aiTextureType_SPECULAR) > 0) {
 			aiString path;
-			if (pMaterial->GetTexture(aiTextureType_SPECULAR, 0, &path, NULL, NULL, NULL, NULL, NULL) == AI_SUCCESS) {
+			if (pMaterial->GetTexture(aiTextureType_SPECULAR, 0, &path, nullptr, nullptr, nullptr, nullptr, nullptr) == AI_SUCCESS) {
 				std::string fullpath = Dir + "/" + path.data;
 				mSpecularMaps[i] = new ModelTexture(Loader::LoadTexture(fullpath));
 			}
@@ -552,7 +552,7 @@ void Mesh::ReadNodeHierarchy(float animationTime, const aiNode * pNode, const gl
 	}
 }
 
-void Mesh::BoneTransform(float timeInSeconds, std::vector<glm::mat4>& transforms, string animationName)
+void Mesh::BoneTransform(float timeInSeconds, std::vector<glm::mat4>& transforms, std::string animationName)
 {
 	if (mpScene->mNumAnimations == 0)
 		return;
@@ -672,7 +672,7 @@ const aiNodeAnim * Mesh::FindNodeAnim(const aiAnimation * pAnimation, std::strin
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 void Mesh::Clear()

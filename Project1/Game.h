@@ -10,7 +10,6 @@
 #include "AudioSystem.h"
 #include <GL/glew.h>
 
-using namespace std;
 
 class Game
 {
@@ -22,7 +21,7 @@ private:
 
 	//aiLogStream logStream;
 	State* newState;
-	stack<State*> states;
+	std::stack<State*> states;
 	static Game* instance;
 	void CalculateDeltaTime();
 
@@ -34,7 +33,7 @@ public:
 	SDL_Window * window;
 	SDL_Renderer* renderer;
 			
-	Game(string nome, int w, int h);
+	Game(std::string nome, int w, int h);
 	float GetAspectRatio();
 	~Game();
 	void Run();

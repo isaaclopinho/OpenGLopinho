@@ -1,3 +1,5 @@
+#pragma once
+
 #include "../PhysicsObject.h"
 #include "../Timer.h"
 
@@ -20,11 +22,11 @@ public:
     Timer walkCD;
     Timer attCD;
     Timer atkAnimation;
-    virtual void Update(float dt);
+    void Update(float dt) override;
     int damage = 10;
 
-	vec2 limitX = vec2();
-	vec2 limitZ = vec2();
+	glm::vec2 limitX = glm::vec2();
+	glm::vec2 limitZ = glm::vec2();
 
 private:
     int health;

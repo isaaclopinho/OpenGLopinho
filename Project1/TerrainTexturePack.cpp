@@ -8,5 +8,4 @@ TerrainTexturePack::TerrainTexturePack(GLuint backgroundTexture, GLuint r, GLuin
 }
 
 TerrainTexturePack::~TerrainTexturePack()
-{
-}
+= default;

@@ -1,17 +1,17 @@
 #include "Loader.h"
 #include "Debug.h"
 #define STB_IMAGE_IMPLEMENTATION   
-#include "stb_image.h"
+#include <stb_image.h>
 #include "Game.h"
 
 
-vector<GLuint> Loader::vaos;
-vector<GLuint> Loader::vbos;
-vector<GLuint> Loader::textureList;
+std::vector<GLuint> Loader::vaos;
+std::vector<GLuint> Loader::vbos;
+std::vector<GLuint> Loader::textureList;
 //unordered_map<string, ModelTexture*> textureMap;
-unordered_map<string, unsigned int> Loader::textureMap;
-unordered_map<string, const aiScene *> Loader::scenesMap;
-unordered_map<string, Mesh*> Loader::modelsMap;
+std::unordered_map<std::string, unsigned int> Loader::textureMap;
+std::unordered_map<std::string, const aiScene *> Loader::scenesMap;
+std::unordered_map<std::string, Mesh*> Loader::modelsMap;
 
 
 const aiScene * Loader::LoadScene(std::string filename, unsigned int flags)
@@ -39,7 +39,7 @@ Mesh * Loader::LoadModel(std::string filename)
 	return modelsMap[filename];
 }
 
-void Loader::UpdateVBO(int vbo, vector<float> data) {
+void Loader::UpdateVBO(int vbo, std::vector<float> data) {
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);	
 	glBufferData(GL_ARRAY_BUFFER, sizeof(float) * data.size(), data.data(), GL_STREAM_DRAW);
 	glBufferSubData(GL_ARRAY_BUFFER,0, sizeof(float)* data.size(), data.data());
@@ -52,7 +52,7 @@ int Loader::CreateEmptyVBO(int floatCount) {
 	vbos.emplace_back(vbo);
 
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
-	glBufferData(GL_ARRAY_BUFFER, floatCount * 4, NULL, GL_STREAM_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, floatCount * 4, nullptr, GL_STREAM_DRAW);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 
 	return vbo;
@@ -82,7 +82,7 @@ void Loader::addInstancedAttribute(int vao, int vbo, int attribute, int dataSize
 //	return RawModel(vaoID, indices.size());
 //}
 
-RawModel Loader::loadToVAO(vector<vec2> positions)
+RawModel Loader::loadToVAO(std::vector<glm::vec2> positions)
 {
 	GLuint vaoID = createVAO();
 	storeDataInAttributeList(0, positions);
@@ -90,7 +90,7 @@ RawModel Loader::loadToVAO(vector<vec2> positions)
 	return RawModel(vaoID, positions.size());
 }
 
-RawModel Loader::loadToVAO(vector<vec3> positions)
+RawModel Loader::loadToVAO(std::vector<glm::vec3> positions)
 {
 	GLuint vaoID = createVAO();
 	storeDataInAttributeList(0, positions);
@@ -133,43 +133,29 @@ void Loader::Clear()
 
 
 
-GLuint Loader::LoadTexture(string file)
+GLuint Loader::LoadTexture(std::string file)
 {
 
 	if (textureMap.find(file) != textureMap.end()) {
 		return textureMap[file];
 	}
 
-	GLuint textureID = NULL;
-	ILuint ImgId;
+	GLuint textureID = 0;
 
-	ilGenImages(1, &ImgId);
-	ilBindImage(ImgId);
-	ilOriginFunc(IL_ORIGIN_UPPER_LEFT);
-	ilEnable(IL_ORIGIN_SET);
-	
-	ilLoadImage(file.data());
-
-	void * data = ilGetData();
+	// Always RGBA, like DevIL did: RGB gets alpha 1, grayscale fills R, G and B.
+	// stb_image's first row is the top of the image (DevIL's IL_ORIGIN_UPPER_LEFT).
+	int width = 0, height = 0, channels = 0;
+	unsigned char* data = stbi_load(file.c_str(), &width, &height, &channels, 4);
 	if (!data) {
-		ilBindImage(0);
-		ilDeleteImages(1, &ImgId);
 		return 0;
 	}
-	
-	
-	int const width = ilGetInteger(IL_IMAGE_WIDTH);
-	int const height = ilGetInteger(IL_IMAGE_HEIGHT);
-	int const type = ilGetInteger(IL_IMAGE_TYPE); // matches OpenGL
-	int const format = ilGetInteger(IL_IMAGE_FORMAT); // matches OpenGL
-
-	//width, height, type, format);
 
 	glGenTextures(1, &textureID);
 
 	glBindTexture(GL_TEXTURE_2D, textureID);
-	glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, format, type, data);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
 	glGenerateMipmap(GL_TEXTURE_2D);
+	stbi_image_free(data);
 
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -186,7 +172,7 @@ GLuint Loader::LoadTexture(string file)
 	return textureID;
 }
 
-GLuint Loader::LoadCubeMap(vector<string> filename)
+GLuint Loader::LoadCubeMap(std::vector<std::string> filename)
 {
 	if (textureMap.find(filename[0]) != textureMap.end()) {
 		return textureMap[filename[0]];
@@ -231,15 +217,15 @@ GLuint Loader::createVAO()
 }
 //
 template <typename T>
-void Loader::storeDataInAttributeList(int attributeNumber, vector<T> data)
+void Loader::storeDataInAttributeList(int attributeNumber, std::vector<T> data)
 {
 	GLuint VBO;
 	vbos.emplace_back(VBO);
 
 	int coordinateSize = 3;
 
-	if (is_same<T, vec4>::value) { coordinateSize = 4; }
-	else if (is_same<T, vec2>::value) { coordinateSize = 2; }
+	if (std::is_same<T, glm::vec4>::value) { coordinateSize = 4; }
+	else if (std::is_same<T, glm::vec2>::value) { coordinateSize = 2; }
 
 	// Gera o Vertex Buffer Object
 	glGenBuffers(1, &VBO);
@@ -247,7 +233,7 @@ void Loader::storeDataInAttributeList(int attributeNumber, vector<T> data)
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
 	// Copy the vertex data from vertices to our buffer
 	glBufferData(GL_ARRAY_BUFFER, sizeof(T) * data.size(), data.data(), GL_STATIC_DRAW);
-	glVertexAttribPointer(attributeNumber, coordinateSize, GL_FLOAT, GL_FALSE, 0, (void*)0);
+	glVertexAttribPointer(attributeNumber, coordinateSize, GL_FLOAT, GL_FALSE, 0, (void*)nullptr);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 

@@ -4,7 +4,6 @@
 #include "Maths.h"
 #include <vector>
 
-using namespace glm;
 
 class FlareShader :
 	public ShaderProgram
@@ -16,9 +15,9 @@ public:
 	
 	void connectMaps();
 	void loadBrightness(float bright);
-	void loadTransform(vec4 transform);
-	void bindAttributes();
-	void getAllUniformLocations();
+	void loadTransform(glm::vec4 transform);
+	void bindAttributes() override;
+	void getAllUniformLocations() override;
 	FlareShader();
 	~FlareShader();
 };

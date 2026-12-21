@@ -4,7 +4,6 @@
 #include "MasterRenderer.h"
 #include "Entity.h"
 #include <iostream>
-using namespace std;
 
 enum PhysicsShape{
     Box,
@@ -47,11 +46,11 @@ public:
 //    PhysicsObject() {}; // necessário?
     PhysicsObject(float mass, PhysicsShape shape, btVector3 inercia, Entity* e);
     PhysicsObject(float mass, PhysicsShape shape, btVector3 position, btVector3 rotation,
-                  btVector3 scale, btVector3 inercia, Entity* e = NULL);
+                  btVector3 scale, btVector3 inercia, Entity* e = nullptr);
     
     ~PhysicsObject();
-    virtual void Update(float dt);
-    virtual void Render();
+    void Update(float dt) override;
+    void Render() override;
     
     btVector3 getWorldPosition();
     btVector3 getWorldRotation();

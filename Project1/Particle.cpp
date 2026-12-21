@@ -1,20 +1,20 @@
 #include "Particle.h"
 
 #include "MasterRenderer.h"
-#include <math.h>
+#include <cmath>
 
-Particle::Particle() : PoolObject(), gravity(0), position(vec3(0)), velocity(vec3(0)), gravityEffect(0), lifeLength(0), rotation(0), scale(1), texture(ParticleTexture(0,0,false)){
+Particle::Particle() : PoolObject(), gravity(0), position(glm::vec3(0)), velocity(glm::vec3(0)), gravityEffect(0), lifeLength(0), rotation(0), scale(1), texture(ParticleTexture(0,0,false)){
 	distance = 0;
-	texOffset1 = vec2();
-	texOffset2 = vec2();
+	texOffset1 = glm::vec2();
+	texOffset2 = glm::vec2();
 }
 
-Particle::Particle(ParticleTexture &texture, vec3 pos, vec3 vel, float gravity, float gravityEffect, float lifeLength, float rotation, float scale)
+Particle::Particle(ParticleTexture &texture, glm::vec3 pos, glm::vec3 vel, float gravity, float gravityEffect, float lifeLength, float rotation, float scale)
 	: PoolObject(), texture(texture), gravity(gravity), position(pos), velocity(vel), gravityEffect(gravityEffect), lifeLength(lifeLength), rotation(rotation), scale(scale)
 {
 	distance = 0;
-	texOffset1 = vec2();
-	texOffset2 = vec2();
+	texOffset1 = glm::vec2();
+	texOffset2 = glm::vec2();
 
 	MasterRenderer::GetInstance().AddParticle(*this);
 }
@@ -39,8 +39,8 @@ void Particle::reset()
 {
 	elapsedTime = 0;
 	distance = 0;
-	texOffset1 = vec2();
-	texOffset2 = vec2();
+	texOffset1 = glm::vec2();
+	texOffset2 = glm::vec2();
 }
 
 void Particle::UpdateTextureCoordInfo()
@@ -70,11 +70,10 @@ void Particle::UpdateTextureCoordInfo()
 	texOffset2.y = (float)row / (float)texture.numberOfRows;
 }
 
-void Particle::setTextureOffset(vec2 offset, int index)
+void Particle::setTextureOffset(glm::vec2 offset, int index)
 {
 	
 }
 
 Particle::~Particle()
-{
-}
+= default;

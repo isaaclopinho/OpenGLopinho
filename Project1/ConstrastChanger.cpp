@@ -29,5 +29,4 @@ ContrastChanger::ContrastChanger()
 
 
 ContrastChanger::~ContrastChanger()
-{
-}
+= default;

@@ -25,9 +25,9 @@ class StaticMesh : public IMesh {
 	const aiScene* mpScene;
 
 protected:
-	bool Initialize(std::string filename);
+	bool Initialize(std::string filename) override;
 public:
 	StaticMesh(std::string filename);
 	//void Render(ShaderProgram* sp);
-	void Update(float dt);
+	void Update(float dt) override;
 };

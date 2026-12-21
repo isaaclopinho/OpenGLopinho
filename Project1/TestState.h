@@ -22,32 +22,30 @@
 #include "ParticleSystem.h"
 #include "ParticleTexture.h"
 #include <glm/gtx/rotate_vector.hpp>
-#include "btBulletCollisionCommon.h"
+#include <btBulletCollisionCommon.h>
 #include "ShadowFrameBuffer.h"
 #include "PostProcessing.h"
 #include "FlareManager.h"
 
 
-using namespace glm;
-using namespace std;
 
 class TestState : public State {
 
-	vector<PointLight> pt = {
-		PointLight(vec3(-4, 0, 20),		13,		vec3(1, 1,1)*0.0f,	vec3(1,1,1) * 0.0f,	vec3(1, 1,1)*0.0f),
-		PointLight(vec3(1, 0, -10),		13,		vec3(1, 1,1)*0.0f,	vec3(1,1,1) * 0.0f,	vec3(1, 1,1)*0.0f),
-		PointLight(vec3(0, -1, -10),	13,		vec3(1, 1,1)*0.0f,	vec3(1,1,1) * 0.0f,	vec3(1, 1,1)*0.0f),
-		PointLight(vec3(0, -2, 10),		13,		vec3(1, 1,1)*0.0f,	vec3(1,1,1) * 0.0f,	vec3(1, 1,1)*0.0f)
+	std::vector<PointLight> pt = {
+		PointLight(glm::vec3(-4, 0, 20),		13,		glm::vec3(1, 1,1)*0.0f,	glm::vec3(1,1,1) * 0.0f,	glm::vec3(1, 1,1)*0.0f),
+		PointLight(glm::vec3(1, 0, -10),		13,		glm::vec3(1, 1,1)*0.0f,	glm::vec3(1,1,1) * 0.0f,	glm::vec3(1, 1,1)*0.0f),
+		PointLight(glm::vec3(0, -1, -10),	13,		glm::vec3(1, 1,1)*0.0f,	glm::vec3(1,1,1) * 0.0f,	glm::vec3(1, 1,1)*0.0f),
+		PointLight(glm::vec3(0, -2, 10),		13,		glm::vec3(1, 1,1)*0.0f,	glm::vec3(1,1,1) * 0.0f,	glm::vec3(1, 1,1)*0.0f)
 	};
 
-	vec3 pos = vec3(-2.0, 4.0, -1.0);
+	glm::vec3 pos = glm::vec3(-2.0, 4.0, -1.0);
 
-	SpotLight sl = SpotLight(camera.position, vec3(0, 0, -1), 13, glm::cos(glm::radians(12.5f)), glm::cos(glm::radians(17.5f)), vec3(1, 1, 1)*0.0f, vec3(1, 1, 1)*0.0f, vec3(1, 1, 1)*0.0f);
-	DirectionalLight direct = DirectionalLight(pos, vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*1.0f);
+	SpotLight sl = SpotLight(camera.position, glm::vec3(0, 0, -1), 13, glm::cos(glm::radians(12.5f)), glm::cos(glm::radians(17.5f)), glm::vec3(1, 1, 1)*0.0f, glm::vec3(1, 1, 1)*0.0f, glm::vec3(1, 1, 1)*0.0f);
+	DirectionalLight direct = DirectionalLight(pos, glm::vec3(1, 1, 1)*1.0f, glm::vec3(1, 1, 1)*1.0f, glm::vec3(1, 1, 1)*1.0f);
 
-	Camera camera = Camera(vec3(0, 0, 3));
+	Camera camera = Camera(glm::vec3(0, 0, 3));
 	int i = 0;
-	vector<GUITexture> guiTextures;
+	std::vector<GUITexture> guiTextures;
 	GUIRenderer guirenderer = GUIRenderer(); 
 	ParticleSystem *  ps;
 	GUITexture shadowMap;
@@ -59,7 +57,7 @@ class TestState : public State {
 
 	GameObjectTest *t;
 
-	vector<FlareTexture> texturesFlare;
+	std::vector<FlareTexture> texturesFlare;
 
 	FlareManager * lensFlare;
 
@@ -67,7 +65,7 @@ class TestState : public State {
 
 public:
 
-	TestState() : shadowMap(0, vec2(0.75f, 0.75f), vec2(0.25f, 0.25f)), sfb(2048,2048) {
+	TestState() : shadowMap(0, glm::vec2(0.75f, 0.75f), glm::vec2(0.25f, 0.25f)), sfb(2048,2048) {
 		MasterRenderer::GetInstance().usingShadow = true;
 		fbo = new Fbo(Game::GetInstance()->WIDTH, Game::GetInstance()->HEIGHT);
 		output = new Fbo(Game::GetInstance()->WIDTH, Game::GetInstance()->HEIGHT, 1);
@@ -79,7 +77,7 @@ public:
 		camera.roll = 0;
 		camera.distanceFromTarget = 2;
 		FlareTexture flare = FlareTexture(Loader::LoadTexture("res/lensFlares/tex8.png"), 0.5f);
-		flare.screenPos = vec2(0.5f);
+		flare.screenPos = glm::vec2(0.5f);
 		texturesFlare.emplace_back(flare);
 
 		/*texturesFlare.emplace_back(FlareTexture(Loader::LoadTexture("res/lensFlare/tex4.png"), 0.23f));
@@ -106,31 +104,31 @@ public:
 		ParticleTexture*  pt = new ParticleTexture(Loader::LoadTexture("res/blood_hit.png"), 4, true);
 		ps = new ParticleSystem(*pt, 10, 0.6f, 0.2f, 0.8f);
 
-		AddGameObject(new GameObjectTest(Entity(Loader::LoadModel("res/models/plane.dae"), glm::vec3(0, -0.5, 0), glm::vec3(-90, 0, 0), vec3(25,25,25), "", true)));
+		AddGameObject(new GameObjectTest(Entity(Loader::LoadModel("res/models/plane.dae"), glm::vec3(0, -0.5, 0), glm::vec3(-90, 0, 0), glm::vec3(25,25,25), "", true)));
 		
 		guiTextures.emplace_back(shadowMap);
 
-		t = new GameObjectTest(Entity(Loader::LoadModel("res/models/pet-01.dae"), glm::vec3(0 , -1, 0), glm::vec3(-90,0, 0), vec3(1, 1, 1)*0.15f, "IdleRight", true));
+		t = new GameObjectTest(Entity(Loader::LoadModel("res/models/pet-01.dae"), glm::vec3(0 , -1, 0), glm::vec3(-90,0, 0), glm::vec3(1, 1, 1)*0.15f, "IdleRight", true));
 		t->animated = true;
 
 		
 		AddGameObject(t);
-		guiTextures.emplace_back(GUITexture(Loader::LoadTexture("res/lensFlare/tex8.png"), vec2(0.75f, 0.90f), vec2(0.22f, 0.1f)));
+		guiTextures.emplace_back(GUITexture(Loader::LoadTexture("res/lensFlare/tex8.png"), glm::vec2(0.75f, 0.90f), glm::vec2(0.22f, 0.1f)));
 		//direct = DirectionalLight(pos, vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*1.0f);
 	}
 
 
-	void Update(float dt) {
+	void Update(float dt) override {
 		float delta = dt;
-		ps->Update(dt, vec3(t->entity.position.x, t->entity.position.y + 0.375f, t->entity.position.z));
+		ps->Update(dt, glm::vec3(t->entity.position.x, t->entity.position.y + 0.375f, t->entity.position.z));
 		
 		MasterRenderer::GetInstance().updateAllParticles (dt, camera);
 
 		camera.Update(dt, t->entity.position, t->entity.rotation);
-		vec3 posi = camera.position;
+		glm::vec3 posi = camera.position;
 
-		for (unsigned int i = 0; i < gameObjects.size(); i++) {
-			gameObjects[i]->Update(dt);
+		for (auto & gameObject : gameObjects) {
+			gameObject->Update(dt);
 		}
 		
 
@@ -140,15 +138,15 @@ public:
 		}
 		
 	//pos = rotateY(pos, radians(5.0f));
-		sl = SpotLight(camera.position, vec3(0, 0, -1), 13, glm::cos(glm::radians(12.5f)), glm::cos(glm::radians(17.5f)), vec3(1, 1, 1)*1.0f, vec3(1, 1, 1), vec3(1, 1, 1));
+		sl = SpotLight(camera.position, glm::vec3(0, 0, -1), 13, glm::cos(glm::radians(12.5f)), glm::cos(glm::radians(17.5f)), glm::vec3(1, 1, 1)*1.0f, glm::vec3(1, 1, 1), glm::vec3(1, 1, 1));
 	//direct = DirectionalLight(pos, vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*1.0f); 
 
 	}
 
-	void Render() {
+	void Render() override {
 		
-		for (unsigned int i = 0; i < gameObjects.size(); i++) {
-			gameObjects[i]->Render();
+		for (auto & gameObject : gameObjects) {
+			gameObject->Render();
 		}
 
 		sfb.renderSceneOnBuffer();

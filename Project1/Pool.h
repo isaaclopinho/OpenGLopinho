@@ -14,21 +14,21 @@ class Factory
 {
 
 public:
-	Factory(void){};
-	~Factory(void){
+	Factory()= default;
+	~Factory(){
 		for (auto item : _collection)
 			delete item.second;
 	};
 
 public:
 	template <typename T>
-	void addObjectType(void)
+	void addObjectType()
 	{
 		_collection.push_back(std::make_pair(typeid(T).name(), new T()));
 	}
 
 	template <typename T>
-	T *create(void) const
+	T *create() const
 	{
 		for (auto it : _collection)
 		{
@@ -56,9 +56,9 @@ public:
 public:
 	Pool(const PoolType &p = FIXED) : _type(p) {
 	
-		cout << "Type " <<_type << endl;
+		std::cout << "Type " <<_type << std::endl;
 	}
-	virtual ~Pool(void){
+	virtual ~Pool(){
 		for (auto item : _collection)
 			for (auto object : item.second)
 				delete object;
@@ -78,7 +78,7 @@ public:
 	}
 
 	template <typename T>
-	unsigned int size(void)
+	unsigned int size()
 	{
 		const char *type = typeid(T).name();
 		if (_collection.find(type) != _collection.end())
@@ -87,7 +87,7 @@ public:
 	}
 
 	template <typename T>
-	T *get(void)
+	T *get()
 	{
 		const char *type = typeid(T).name();
 		auto it = _collection.find(type);

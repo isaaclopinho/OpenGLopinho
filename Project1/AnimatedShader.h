@@ -7,7 +7,6 @@
 
 #define NLIGHT 24
 
-using namespace std;
 class AnimatedShader :
 	public ShaderProgram
 {
@@ -55,18 +54,18 @@ private:
 	int lAnimated;
 
 public:
-	void bindAttributes();
-	void getAllUniformLocations();
+	void bindAttributes() override;
+	void getAllUniformLocations() override;
 	void connectMaps();
-	void SetSpotLightProperties(vec3 pos, vec3 dir, vec3 ambient, vec3 diffuse, vec3 specular, int lightDistance, float cutOff, float outer);
-	void SetDirectionalLightProperties(vec3 dir, vec3 ambient, vec3 diffuse, vec3 specular);
-	void SetPointLightProperties(int i, vec3 pos, vec3 ambient, vec3 diffuse, vec3 specular, int lightDistance);
-	vec3 lightConstants(int dist);
+	void SetSpotLightProperties(glm::vec3 pos, glm::vec3 dir, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, int lightDistance, float cutOff, float outer);
+	void SetDirectionalLightProperties(glm::vec3 dir, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular);
+	void SetPointLightProperties(int i, glm::vec3 pos, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, int lightDistance);
+	glm::vec3 lightConstants(int dist);
 	void materialProperties(float shininess);
-	void lightSpace(mat4 light);
-	void loadViewPos(vec3 cameraPos);
-	void loadTransformationMatrix(mat4 matrix);
-	void loadProjectionMatrix(mat4 matrix);
+	void lightSpace(glm::mat4 light);
+	void loadViewPos(glm::vec3 cameraPos);
+	void loadTransformationMatrix(glm::mat4 matrix);
+	void loadProjectionMatrix(glm::mat4 matrix);
 	void loadViewMatrix(Camera camera);
 	void usingShadow(int us);
 	void loadit(float it);

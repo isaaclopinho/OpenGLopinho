@@ -351,7 +351,7 @@
 //}
 
 
-Renderer::Renderer(AnimatedShader * shader, mat4 projectionMatrix) : shader(shader)
+Renderer::Renderer(AnimatedShader * shader, glm::mat4 projectionMatrix) : shader(shader)
 {
 	shader->start();
 	shader->loadProjectionMatrix(projectionMatrix);
@@ -359,7 +359,7 @@ Renderer::Renderer(AnimatedShader * shader, mat4 projectionMatrix) : shader(shad
 	shader->stop();
 }
 
-void Renderer::render(vector<Entity*> entities)
+void Renderer::render(std::vector<Entity*> entities)
 {
 	bindAttributes();
 

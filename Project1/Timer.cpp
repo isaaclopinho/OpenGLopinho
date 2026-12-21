@@ -6,7 +6,7 @@
 //  Copyright © 2018 Thiago Dantas. All rights reserved.
 //
 
-#include <stdio.h>
+#include <cstdio>
 #include "Timer.h"
 
 Timer::Timer(float cooldown) : cooldown(cooldown), currentTime(0){

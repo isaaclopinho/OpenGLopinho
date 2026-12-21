@@ -14,7 +14,7 @@ void MasterRenderer::disableCulling()
 	glDisable(GL_CULL_FACE);
 }
 
-void MasterRenderer::render(SpotLight spotLight, vector<PointLight> pointLight, DirectionalLight directionalLight, Camera camera)
+void MasterRenderer::render(SpotLight spotLight, std::vector<PointLight> pointLight, DirectionalLight directionalLight, Camera camera)
 {
 	
 	prepare();
@@ -37,7 +37,7 @@ void MasterRenderer::render(SpotLight spotLight, vector<PointLight> pointLight, 
 		if (i < pointLight.size())
 			animatedShader->SetPointLightProperties(i, pointLight[i].position, pointLight[i].ambient, pointLight[i].diffuse, pointLight[i].specular, pointLight[i].distance);
 		else
-			animatedShader->SetPointLightProperties(i, vec3(0), vec3(0), vec3(0), vec3(0), 0);
+			animatedShader->SetPointLightProperties(i, glm::vec3(0), glm::vec3(0), glm::vec3(0), glm::vec3(0), 0);
 	
 	}
 
@@ -91,7 +91,7 @@ void MasterRenderer::resetParticles() {
 void MasterRenderer::updateAllParticles(float dt, Camera camera)
 {
 
-	vector<pair<ParticleTexture, vector<Particle>>> deleteCandidates;
+	std::vector<std::pair<ParticleTexture, std::vector<Particle>>> deleteCandidates;
 
 	for (auto&& it : particless) {
 
@@ -130,7 +130,7 @@ void MasterRenderer::AddParticle(Particle & particle)
 
 
 
-MasterRenderer::MasterRenderer() : color(vec3(.1f,.1f,.1f))
+MasterRenderer::MasterRenderer() : color(glm::vec3(.1f,.1f,.1f))
 {
 	enableCulling();
 	animatedShader = new AnimatedShader();
@@ -146,5 +146,4 @@ MasterRenderer::MasterRenderer() : color(vec3(.1f,.1f,.1f))
 
 
 MasterRenderer::~MasterRenderer()
-{
-}
+= default;

@@ -12,7 +12,7 @@ void FlareShader::loadBrightness(float b)
 }
 
 
-void FlareShader::loadTransform(vec4 v)
+void FlareShader::loadTransform(glm::vec4 v)
 {
 	ShaderProgram::loadVector4D(location_brightness, v);
 }
@@ -38,5 +38,4 @@ FlareShader::FlareShader() : ShaderProgram("shaders//flare.vs", "shaders//flare.
 
 
 FlareShader::~FlareShader()
-{
-}
+= default;

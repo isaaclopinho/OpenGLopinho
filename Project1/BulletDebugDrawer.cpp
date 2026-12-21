@@ -1,6 +1,6 @@
 #include "BulletDebugDrawer.h"
 
-#include <stdio.h> //printf debugging
+#include <cstdio> //printf debugging
 
 BulletDebugDrawer::BulletDebugDrawer()
 :m_debugMode(0)

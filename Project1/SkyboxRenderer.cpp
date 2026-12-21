@@ -2,56 +2,56 @@
 #include <glm/gtx/compatibility.hpp>
 #include "Game.h"
 
-SkyboxRenderer::SkyboxRenderer(SkyboxShader * shader, mat4 projectionMatrix): shader(shader)
+SkyboxRenderer::SkyboxRenderer(SkyboxShader * shader, glm::mat4 projectionMatrix): shader(shader)
 {
 	float SIZE = 900;
 
-	vector<string> TEXTURE_FILES = { "res/skybox/night/nightRight.png", "res/skybox/night/nightLeft.png", "res/skybox/night/nightTop.png", "res/skybox/night/nightBottom.png", "res/skybox/night/nightBack.png", "res/skybox/night/nightFront.png" };
+	std::vector<std::string> TEXTURE_FILES = { "res/skybox/night/nightRight.png", "res/skybox/night/nightLeft.png", "res/skybox/night/nightTop.png", "res/skybox/night/nightBottom.png", "res/skybox/night/nightBack.png", "res/skybox/night/nightFront.png" };
 	//vector<string> TEXTURE_FILES2 = TEXTURE_FILES;
-	vector<string> TEXTURE_FILES2 = { "res/skybox/right.png", "res/skybox/left.png", "res/skybox/top.png", "res/skybox/bottom.png", "res/skybox/back.png", "res/skybox/front.png" };
+	std::vector<std::string> TEXTURE_FILES2 = { "res/skybox/right.png", "res/skybox/left.png", "res/skybox/top.png", "res/skybox/bottom.png", "res/skybox/back.png", "res/skybox/front.png" };
 
-	vector<vec3> VERTICES = {
-		vec3(-SIZE,  SIZE, -SIZE),
-		vec3(-SIZE, -SIZE, -SIZE),
-		vec3(SIZE, -SIZE, -SIZE),
-		vec3(SIZE, -SIZE, -SIZE),
-		vec3(SIZE,  SIZE, -SIZE),
-		vec3(-SIZE,  SIZE, -SIZE),
+	std::vector<glm::vec3> VERTICES = {
+		glm::vec3(-SIZE,  SIZE, -SIZE),
+		glm::vec3(-SIZE, -SIZE, -SIZE),
+		glm::vec3(SIZE, -SIZE, -SIZE),
+		glm::vec3(SIZE, -SIZE, -SIZE),
+		glm::vec3(SIZE,  SIZE, -SIZE),
+		glm::vec3(-SIZE,  SIZE, -SIZE),
 
-		vec3(-SIZE, -SIZE,  SIZE),
-		vec3(-SIZE, -SIZE, -SIZE),
-		vec3(-SIZE,  SIZE, -SIZE),
-		vec3(-SIZE,  SIZE, -SIZE),
-		vec3(-SIZE,  SIZE,  SIZE),
-		vec3(-SIZE, -SIZE,  SIZE),
+		glm::vec3(-SIZE, -SIZE,  SIZE),
+		glm::vec3(-SIZE, -SIZE, -SIZE),
+		glm::vec3(-SIZE,  SIZE, -SIZE),
+		glm::vec3(-SIZE,  SIZE, -SIZE),
+		glm::vec3(-SIZE,  SIZE,  SIZE),
+		glm::vec3(-SIZE, -SIZE,  SIZE),
 
-		vec3(SIZE, -SIZE, -SIZE),
-		vec3(SIZE, -SIZE,  SIZE),
-		vec3(SIZE,  SIZE,  SIZE),
-		vec3(SIZE,  SIZE,  SIZE),
-		vec3(SIZE,  SIZE, -SIZE),
-		vec3(SIZE, -SIZE, -SIZE),
+		glm::vec3(SIZE, -SIZE, -SIZE),
+		glm::vec3(SIZE, -SIZE,  SIZE),
+		glm::vec3(SIZE,  SIZE,  SIZE),
+		glm::vec3(SIZE,  SIZE,  SIZE),
+		glm::vec3(SIZE,  SIZE, -SIZE),
+		glm::vec3(SIZE, -SIZE, -SIZE),
 
-		vec3(-SIZE, -SIZE,  SIZE),
-		vec3(-SIZE,  SIZE,  SIZE),
-		vec3(SIZE,  SIZE,  SIZE),
-		vec3(SIZE,  SIZE,  SIZE),
-		vec3(SIZE, -SIZE,  SIZE),
-		vec3(-SIZE, -SIZE,  SIZE),
+		glm::vec3(-SIZE, -SIZE,  SIZE),
+		glm::vec3(-SIZE,  SIZE,  SIZE),
+		glm::vec3(SIZE,  SIZE,  SIZE),
+		glm::vec3(SIZE,  SIZE,  SIZE),
+		glm::vec3(SIZE, -SIZE,  SIZE),
+		glm::vec3(-SIZE, -SIZE,  SIZE),
 
-		vec3(-SIZE,  SIZE, -SIZE),
-		vec3(SIZE,  SIZE, -SIZE),
-		vec3(SIZE,  SIZE,  SIZE),
-		vec3(SIZE,  SIZE,  SIZE),
-		vec3(-SIZE,  SIZE,  SIZE),
-		vec3(-SIZE,  SIZE, -SIZE),
+		glm::vec3(-SIZE,  SIZE, -SIZE),
+		glm::vec3(SIZE,  SIZE, -SIZE),
+		glm::vec3(SIZE,  SIZE,  SIZE),
+		glm::vec3(SIZE,  SIZE,  SIZE),
+		glm::vec3(-SIZE,  SIZE,  SIZE),
+		glm::vec3(-SIZE,  SIZE, -SIZE),
 
-		vec3(-SIZE, -SIZE, -SIZE),
-		vec3(-SIZE, -SIZE,  SIZE),
-		vec3(SIZE, -SIZE, -SIZE),
-		vec3(SIZE, -SIZE, -SIZE),
-		vec3(-SIZE, -SIZE,  SIZE),
-		vec3(SIZE, -SIZE,  SIZE)
+		glm::vec3(-SIZE, -SIZE, -SIZE),
+		glm::vec3(-SIZE, -SIZE,  SIZE),
+		glm::vec3(SIZE, -SIZE, -SIZE),
+		glm::vec3(SIZE, -SIZE, -SIZE),
+		glm::vec3(-SIZE, -SIZE,  SIZE),
+		glm::vec3(SIZE, -SIZE,  SIZE)
 	};
 
 	cube = Loader::loadToVAO(VERTICES);
@@ -80,8 +80,7 @@ SkyboxRenderer::SkyboxRenderer(SkyboxShader * shader, mat4 projectionMatrix): sh
 
 
 SkyboxRenderer::~SkyboxRenderer()
-{
-}
+= default;
 
 void SkyboxRenderer::render(Camera camera) {
 	shader->start();
@@ -96,7 +95,7 @@ void SkyboxRenderer::render(Camera camera) {
 	float t = time / cd;
 	float smoothstep = t * t*t * (t * (6.0f*t - 15.0f) + 10.0f);
 
-	shader->LoadBlend(lerp(0.0f, 1.0f, smoothstep));
+	shader->LoadBlend(glm::lerp(0.0f, 1.0f, smoothstep));
 		
 	if (time >= cd) {
 		int temp = texture;

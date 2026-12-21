@@ -1,14 +1,14 @@
 #include "ShaderProgram.h"
 #include "Debug.h"
 
-string ShaderProgram::ReadFile(string file)
+std::string ShaderProgram::ReadFile(std::string file)
 {
-	ifstream t(file);
+	std::ifstream t(file);
 	// Read file into buffer
-	stringstream buffer;
+	std::stringstream buffer;
 	buffer << t.rdbuf();
 	// Make a std::string and fill it with the contents of buffer
-	string fileContent = buffer.str();
+	std::string fileContent = buffer.str();
 	//"Abriu", file);
 	return fileContent;
 }
@@ -19,7 +19,7 @@ void ShaderProgram::LinkAndValidateProgram()
 	glValidateProgram(programID);
 }
 
-GLint ShaderProgram::getUniformLocation(string uniformName)
+GLint ShaderProgram::getUniformLocation(std::string uniformName)
 {
 	GLint location = glGetUniformLocation(programID, uniformName.data());
 	//uniformName, location);
@@ -36,19 +36,19 @@ void ShaderProgram::loadFloat(GLint location, GLfloat value)
 	glUniform1f(location, value);
 }
 
-void ShaderProgram::loadVector4D(GLint location, glm::vec4 vector)
+void ShaderProgram::loadVector4D(GLint location, glm::vec4 value)
 {
-	glUniform4f(location, vector.x, vector.y, vector.z, vector.w);
+	glUniform4f(location, value.x, value.y, value.z, value.w);
 }
 
-void ShaderProgram::loadVector(GLint location, glm::vec3 vector)
+void ShaderProgram::loadVector(GLint location, glm::vec3 value)
 {
-	glUniform3f(location, vector.x, vector.y, vector.z);
+	glUniform3f(location, value.x, value.y, value.z);
 }
 
-void ShaderProgram::load2DVector(GLint location, glm::vec2 vector)
+void ShaderProgram::load2DVector(GLint location, glm::vec2 value)
 {
-	glUniform2f(location, vector.x, vector.y);
+	glUniform2f(location, value.x, value.y);
 }
 
 void ShaderProgram::loadBoolean(GLint location, GLboolean value)
@@ -61,7 +61,7 @@ void ShaderProgram::loadMatrix(GLint location, glm::mat4 matrix)
 	glUniformMatrix4fv(location, 1, false, (const float*)glm::value_ptr(matrix));
 }
 
-ShaderProgram::ShaderProgram(string vertexFile, string fragmentFile) : vertexFile(vertexFile), fragmentFile(fragmentFile){
+ShaderProgram::ShaderProgram(std::string vertexFile, std::string fragmentFile) : vertexFile(vertexFile), fragmentFile(fragmentFile){
 	//"ShaderProgram Initialized");
 	vertexShaderID = LoadShader(vertexFile, GL_VERTEX_SHADER);
 	fragmentShaderID = LoadShader(fragmentFile, GL_FRAGMENT_SHADER);
@@ -113,7 +113,7 @@ GLuint ShaderProgram::LoadShader(std::string filename, GLenum type)
 		char ErrorLog[500];
 		int size;
 		glGetShaderInfoLog(shaderID, 500, &size, ErrorLog);
-		cout << "Error compiling file: " << filename << std::endl << ErrorLog ;
+		std::cout << "Error compiling file: " << filename << std::endl << ErrorLog ;
 		exit(-3);
 	}
 
@@ -133,7 +133,7 @@ void ShaderProgram::stop() {
 	glUseProgram(0);
 }
 
-void ShaderProgram::bindAttribute(GLuint attribute, string variableName)
+void ShaderProgram::bindAttribute(GLuint attribute, std::string variableName)
 {
 	glBindAttribLocation(programID, attribute, variableName.data());
 }

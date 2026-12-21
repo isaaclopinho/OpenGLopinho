@@ -4,7 +4,6 @@
 #include "ModelTexture.h"
 #include "OBJLoader.h"
 
-using namespace std;
 
 
 
@@ -34,7 +33,7 @@ namespace std
 	{
 		size_t operator()(const TexturedModel& k) const
 		{
-			return ((hash<uint>()(k.rawModel.vaoID) ^ (hash<uint>()(k.texture.textureID) << 1)) >> 1);
+			return ((std::hash<unsigned int>()(k.rawModel.vaoID) ^ (std::hash<unsigned int>()(k.texture.textureID) << 1)) >> 1);
 		}
 	};
 }

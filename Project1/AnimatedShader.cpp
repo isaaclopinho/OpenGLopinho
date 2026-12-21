@@ -10,8 +10,7 @@ AnimatedShader::AnimatedShader() :ShaderProgram("shaders//animated.vs", "shaders
 }
 
 AnimatedShader::~AnimatedShader()
-{
-}
+= default;
 
 void AnimatedShader::bindAttributes() {
 	//"AnimatedShaderBindAttributes");
@@ -65,15 +64,15 @@ void AnimatedShader::getAllUniformLocations() {
 
 	for (int i = 0; i < NLIGHT; i++) {
 
-		location_pointLightPosition[i] = ShaderProgram::getUniformLocation("pointLights[" + to_string(i) + "].position");
+		location_pointLightPosition[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].position");
 
-		location_pointLightConstant[i] = ShaderProgram::getUniformLocation("pointLights[" + to_string(i) + "].constant");
-		location_pointLightLinear[i] = ShaderProgram::getUniformLocation("pointLights[" + to_string(i) + "].linear");
-		location_pointLightQuadratic[i] = ShaderProgram::getUniformLocation("pointLights[" + to_string(i) + "].quadratic");
+		location_pointLightConstant[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].constant");
+		location_pointLightLinear[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].linear");
+		location_pointLightQuadratic[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].quadratic");
 
-		location_pointLightAmbient[i] = ShaderProgram::getUniformLocation("pointLights[" + to_string(i) + "].ambient");
-		location_pointLightDiffuse[i] = ShaderProgram::getUniformLocation("pointLights[" + to_string(i) + "].diffuse");
-		location_pointLightSpecular[i] = ShaderProgram::getUniformLocation("pointLights[" + to_string(i) + "].specular");
+		location_pointLightAmbient[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].ambient");
+		location_pointLightDiffuse[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].diffuse");
+		location_pointLightSpecular[i] = ShaderProgram::getUniformLocation("pointLights[" + std::to_string(i) + "].specular");
 
 	}
 
@@ -97,9 +96,9 @@ void AnimatedShader::connectMaps()
 	ShaderProgram::loadInt(location_shadowMap, 4);
 }
 
-void AnimatedShader::SetSpotLightProperties(vec3 pos, vec3 lightDirection, vec3 ambient, vec3 diffuse, vec3 specular, int lightDistance, float cutOff, float outerCutoff)
+void AnimatedShader::SetSpotLightProperties(glm::vec3 pos, glm::vec3 lightDirection, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, int lightDistance, float cutOff, float outerCutoff)
 {
-	vec3 K = lightConstants(lightDistance);
+	glm::vec3 K = lightConstants(lightDistance);
 
 	ShaderProgram::loadFloat(location_spotLightConstant, K.x);
 	ShaderProgram::loadFloat(location_spotLightLinear, K.y);
@@ -113,7 +112,7 @@ void AnimatedShader::SetSpotLightProperties(vec3 pos, vec3 lightDirection, vec3 
 	ShaderProgram::loadVector(location_spotLightSpecular, specular);
 }
 
-void AnimatedShader::SetDirectionalLightProperties(vec3 dir, vec3 ambient, vec3 diffuse, vec3 specular)
+void AnimatedShader::SetDirectionalLightProperties(glm::vec3 dir, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular)
 {
 	ShaderProgram::loadVector(location_dirLightDirection, dir);
 	ShaderProgram::loadVector(location_dirLightAmbient, ambient);
@@ -121,9 +120,9 @@ void AnimatedShader::SetDirectionalLightProperties(vec3 dir, vec3 ambient, vec3 
 	ShaderProgram::loadVector(location_dirLightSpecular, specular);
 }
 
-void AnimatedShader::SetPointLightProperties(int i, vec3 pos, vec3 ambient, vec3 diffuse, vec3 specular, int lightDistance)
+void AnimatedShader::SetPointLightProperties(int i, glm::vec3 pos, glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, int lightDistance)
 {
-	vec3 K = lightConstants(lightDistance);
+	glm::vec3 K = lightConstants(lightDistance);
 
 	ShaderProgram::loadFloat(location_pointLightConstant[i], K.x);
 	ShaderProgram::loadFloat(location_pointLightLinear[i], K.y);
@@ -135,24 +134,24 @@ void AnimatedShader::SetPointLightProperties(int i, vec3 pos, vec3 ambient, vec3
 }
 
 
-vec3 AnimatedShader::lightConstants(int dist)
+glm::vec3 AnimatedShader::lightConstants(int dist)
 {
-	vec3 K = vec3();
+	glm::vec3 K = glm::vec3();
 
 	switch (dist) {
-	case 7: K = vec3(1, 0.7, 1.8); break;
-	case 13: K = vec3(1, 0.35, 0.44); break;
-	case 20: K = vec3(1.0, 0.22, 0.20);  break;
-	case 32: K = vec3(1.0, 0.14, 0.07);  break;
-	case 50: K = vec3(1.0, 0.09, 0.032);  break;
-	case 65: K = vec3(1.0, 0.07, 0.017);  break;
-	case 100: K = vec3(1.0, 0.045, 0.0075);  break;
-	case 160: K = vec3(1.0, 0.027, 0.0028);  break;
-	case 200: K = vec3(1.0, 0.022, 0.0019);  break;
-	case 325: K = vec3(1.0, 0.014, 0.0007);  break;
-	case 600: K = vec3(1.0, 0.007, 0.0002);  break;
-	case 3250: K = vec3(1.0, 0.0014, 0.000007);  break;
-	default: K = vec3(1, 0.7, 1.8); break;
+	case 7: K = glm::vec3(1, 0.7, 1.8); break;
+	case 13: K = glm::vec3(1, 0.35, 0.44); break;
+	case 20: K = glm::vec3(1.0, 0.22, 0.20);  break;
+	case 32: K = glm::vec3(1.0, 0.14, 0.07);  break;
+	case 50: K = glm::vec3(1.0, 0.09, 0.032);  break;
+	case 65: K = glm::vec3(1.0, 0.07, 0.017);  break;
+	case 100: K = glm::vec3(1.0, 0.045, 0.0075);  break;
+	case 160: K = glm::vec3(1.0, 0.027, 0.0028);  break;
+	case 200: K = glm::vec3(1.0, 0.022, 0.0019);  break;
+	case 325: K = glm::vec3(1.0, 0.014, 0.0007);  break;
+	case 600: K = glm::vec3(1.0, 0.007, 0.0002);  break;
+	case 3250: K = glm::vec3(1.0, 0.0014, 0.000007);  break;
+	default: K = glm::vec3(1, 0.7, 1.8); break;
 	}
 
 	return K;
@@ -164,29 +163,29 @@ void AnimatedShader::materialProperties(float shininess)
 }
 
 
-void AnimatedShader::lightSpace(mat4 light)
+void AnimatedShader::lightSpace(glm::mat4 light)
 {
 	ShaderProgram::loadMatrix(location_lightSpaceMatrix, light);
 }
 
-void AnimatedShader::loadViewPos(vec3 cameraPos)
+void AnimatedShader::loadViewPos(glm::vec3 cameraPos)
 {
 	ShaderProgram::loadVector(location_viewPos, cameraPos);
 }
 
-void AnimatedShader::loadTransformationMatrix(mat4 matrix)
+void AnimatedShader::loadTransformationMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_transformationMatrix, matrix);
 }
 
-void AnimatedShader::loadProjectionMatrix(mat4 matrix)
+void AnimatedShader::loadProjectionMatrix(glm::mat4 matrix)
 {
 	ShaderProgram::loadMatrix(location_projectionMatrix, matrix);
 }
 
 void AnimatedShader::loadViewMatrix(Camera camera)
 {
-	mat4 viewMatrix = Maths::createViewMatrix(camera);
+	glm::mat4 viewMatrix = Maths::createViewMatrix(camera);
 	ShaderProgram::loadMatrix(location_viewMatrix, viewMatrix);
 }
 

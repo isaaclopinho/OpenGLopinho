@@ -9,7 +9,7 @@ ParticleSystem::ParticleSystem(ParticleTexture &texture, float pps, float speed,
 	//"Psystem", texture.textureID);
 }
 
-void ParticleSystem::Update(float dt, vec3 center)
+void ParticleSystem::Update(float dt, glm::vec3 center)
 {
 	timer += dt;
 	
@@ -49,24 +49,23 @@ void ParticleSystem::Update(float dt, vec3 center)
 	}
 }
 
-void ParticleSystem::EmitParticle2(vec3 center)
+void ParticleSystem::EmitParticle2(glm::vec3 center)
 {
 
-	vec3 velocity = vec3(0, 1, 0);
+	glm::vec3 velocity = glm::vec3(0, 1, 0);
 	velocity = glm::normalize(velocity);
 	velocity = velocity * (speed);
 	
-	Particle(texture, center + vec3((rand() % 50-25), 0, (rand() %15-7) ), velocity, -10, gravityComplient, lifeLength, 0, (rand()%75+50));
+	Particle(texture, center + glm::vec3((rand() % 50-25), 0, (rand() %15-7) ), velocity, -10, gravityComplient, lifeLength, 0, (rand()%75+50));
 }
 
-void ParticleSystem::EmitParticle(vec3 center)
+void ParticleSystem::EmitParticle(glm::vec3 center)
 {
-	vec3 velocity = vec3(float(rand() % 30 - 10), float(rand() % 30 - 10), float(rand() % 30 - 10) ) ;
+	glm::vec3 velocity = glm::vec3(float(rand() % 30 - 10), float(rand() % 30 - 10), float(rand() % 30 - 10) ) ;
 	velocity = glm::normalize(velocity);
 	velocity = velocity * (speed);
 	Particle(texture, center, velocity, -10 , gravityComplient, lifeLength, rand()%360, float(rand()%30+1)/100.0f);
 }
 
 ParticleSystem::~ParticleSystem()
-{
-}
+= default;

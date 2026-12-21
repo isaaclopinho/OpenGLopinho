@@ -5,8 +5,6 @@
 #include <glm/glm.hpp>
 #include "GUIShader.h"
 
-using namespace glm;
-using namespace std;
 
 class GUIRenderer
 {
@@ -15,7 +13,7 @@ public:
 	RawModel quad;
 	RawModel line;
 	GUIRenderer();
-	void render(vector<GUITexture> guis);
+	void render(std::vector<GUITexture> guis);
 	~GUIRenderer();
 };
 

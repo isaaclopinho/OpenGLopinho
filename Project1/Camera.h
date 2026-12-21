@@ -2,8 +2,6 @@
 #include <glm/glm.hpp>
 #include <iostream>
 
-using namespace std;
-using namespace glm;
 
 
 class Camera
@@ -16,18 +14,18 @@ private:
 
 public:
 
-	mat4 viewMatrix;
-	mat4 projectionMatrix;
+	glm::mat4 viewMatrix;
+	glm::mat4 projectionMatrix;
 
 	float distanceFromTarget = 10;
 	float angleAroundTarget = 0;
-	vec3 position = glm::vec3();
+	glm::vec3 position = glm::vec3();
 	float pitch = 0;
 	float yaw = 0;
 	float roll;
 
-	vec3 targetPosition;
-	vec3 targetRotation;
+	glm::vec3 targetPosition;
+	glm::vec3 targetRotation;
 
 	float vDist = 0;
 
@@ -37,15 +35,15 @@ public:
 	void calculateZoom(float z);
 	void calculatePitch(float p);
 	void calculateAngleAroundPlayer(float a);
-	void Update(float delta, vec3 pos, vec3 rot); 	
-	void move(vec3 pos);
+	void Update(float delta, glm::vec3 pos, glm::vec3 rot); 	
+	void move(glm::vec3 pos);
 	Camera();	
-	Camera(vec3 position);
+	Camera(glm::vec3 position);
 	~Camera();
     
-    void ApplyShake(vec2 noise, vec3 pos);
+    void ApplyShake(glm::vec2 noise, glm::vec3 pos);
     void EnableShake();
     void DisableShake();
-    vec2 PerlinShake();
+    glm::vec2 PerlinShake();
 };
 

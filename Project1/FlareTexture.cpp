@@ -8,5 +8,4 @@ FlareTexture::FlareTexture(GLuint texture, float scale): texture(texture), scale
 }
 
 FlareTexture::~FlareTexture()
-{
-}
+= default;

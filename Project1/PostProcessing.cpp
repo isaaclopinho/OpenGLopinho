@@ -32,13 +32,11 @@ void PostProcessing::end()
 
 void PostProcessing::init()
 {
-	vector<vec2> POSITIONS = { vec2(-1, 1), vec2(-1, -1), vec2(1, 1), vec2(1, -1) };
+	std::vector<glm::vec2> POSITIONS = { glm::vec2(-1, 1), glm::vec2(-1, -1), glm::vec2(1, 1), glm::vec2(1, -1) };
 	quad = Loader::loadToVAO(POSITIONS);
 	cc = ContrastChanger();
 }
 
 
 PostProcessing::~PostProcessing()
-{
-
-}
+= default;

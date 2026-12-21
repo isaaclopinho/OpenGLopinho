@@ -46,8 +46,6 @@
 #include <glm/gtx/vector_angle.hpp>
 #include "Hitbox.h"
 #include "Boss.h"
-using namespace glm;
-using namespace std;
 
 //bool callBackFunc(btManifoldPoint& cp, const btCollisionObject* colObj0, int partId0, int index0, const btCollisionObject* colObj1, int partId1, int index1){
 //
@@ -64,31 +62,31 @@ class BossState : public State {
     Fbo * output;
     PostProcessing * pp;
     
-    vector<GUITexture> GUITextures;
+    std::vector<GUITexture> GUITextures;
     GUIRenderer guirenderer = GUIRenderer();
     
-	vector<PointLight> pt = {
-        PointLight(vec3(-4, 0, 20),        13,        vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f),
-        PointLight(vec3(1, 0, -10),        13,        vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f),
-        PointLight(vec3(0, -1, -10),    13,        vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f),
-        PointLight(vec3(0, -2, 10),        13,        vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f,    vec3(1, 1,1)*0.0f)
+	std::vector<PointLight> pt = {
+        PointLight(glm::vec3(-4, 0, 20),        13,        glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f),
+        PointLight(glm::vec3(1, 0, -10),        13,        glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f),
+        PointLight(glm::vec3(0, -1, -10),    13,        glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f),
+        PointLight(glm::vec3(0, -2, 10),        13,        glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f,    glm::vec3(1, 1,1)*0.0f)
     };
     
     
     
-    vec3 pos = vec3(-2.0, 400.0, -1.0);
+    glm::vec3 pos = glm::vec3(-2.0, 400.0, -1.0);
     
-    DirectionalLight direct = DirectionalLight(pos, vec3(1, 1, 1)*0.0f, vec3(1, 1, 1)*0.6f, vec3(1, 1, 1)*0.6f);
+    DirectionalLight direct = DirectionalLight(pos, glm::vec3(1, 1, 1)*0.0f, glm::vec3(1, 1, 1)*0.6f, glm::vec3(1, 1, 1)*0.6f);
     
     Camera camera = Camera();
     
-    SpotLight sl = SpotLight(camera.position, vec3(0, 0, -1), 13, glm::cos(glm::radians(12.5f)), glm::cos(glm::radians(17.5f)), vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*1.0f, vec3(1, 1, 1)*0.0f);
+    SpotLight sl = SpotLight(camera.position, glm::vec3(0, 0, -1), 13, glm::cos(glm::radians(12.5f)), glm::cos(glm::radians(17.5f)), glm::vec3(1, 1, 1)*1.0f, glm::vec3(1, 1, 1)*1.0f, glm::vec3(1, 1, 1)*0.0f);
     
     
     Player* player;
-    vector<btRigidBody> rigidBodies;
+    std::vector<btRigidBody> rigidBodies;
     
-	unique_ptr<AudioSource> bossMusic;
+	std::unique_ptr<AudioSource> bossMusic;
     
 public:
     PhysicsWorld phyWorld;
@@ -107,10 +105,10 @@ public:
         //Initialize Physics
         //temporary physics ground for testing purposes
         
-        PhysicsObject* ground = new PhysicsObject(0, PhysicsShape::Box, btVector3(0, 0, 0), btVector3(0, 0, 0), btVector3(200, 1, 1000), btVector3(0, 0, 0), new Entity(Loader::LoadModel("res/Models/plane.dae"), glm::vec3(0, 1, 0), glm::vec3(-90, 0, 0), vec3(1, 1, 1) * 3000.0f, "", true));
+        PhysicsObject* ground = new PhysicsObject(0, PhysicsShape::Box, btVector3(0, 0, 0), btVector3(0, 0, 0), btVector3(200, 1, 1000), btVector3(0, 0, 0), new Entity(Loader::LoadModel("res/Models/plane.dae"), glm::vec3(0, 1, 0), glm::vec3(-90, 0, 0), glm::vec3(1, 1, 1) * 3000.0f, "", true));
         ground->entity->scale/=8;
 		
-		AddGameObject(new GameObjectTest(Entity(Loader::LoadModel("res/Rua/rua.dae"), glm::vec3(0, 0, 0), glm::vec3(-90, 0, 0), vec3(1500, 1500, 1500), "", true)));
+		AddGameObject(new GameObjectTest(Entity(Loader::LoadModel("res/Rua/rua.dae"), glm::vec3(0, 0, 0), glm::vec3(-90, 0, 0), glm::vec3(1500, 1500, 1500), "", true)));
 
 
         ground->type = "Floor";
@@ -131,11 +129,11 @@ public:
         phyWorld.addPhysicsObject(playerHitbox, COL_TRIGGER_PLAYER, COL_ENEMY | COL_BOSS);
         AddGameObject(playerHitbox);
 
-        player->limitZ = vec2(-700, 700);
-        player->limitX = vec2(-500, 500);
+        player->limitZ = glm::vec2(-700, 700);
+        player->limitX = glm::vec2(-500, 500);
         
         
-        boss = new Boss(0, PhysicsShape::Box, btVector3(0,0,0), new Entity(Loader::LoadModel("res/boss/boss.dae"), glm::vec3(0,10,200), glm::vec3(-90, 0, 0), vec3(1, 1, 1)*32.0f, "Main", true));
+        boss = new Boss(0, PhysicsShape::Box, btVector3(0,0,0), new Entity(Loader::LoadModel("res/boss/boss.dae"), glm::vec3(0,10,200), glm::vec3(-90, 0, 0), glm::vec3(1, 1, 1)*32.0f, "Main", true));
         boss->entity->scale/=8;
         phyWorld.addPhysicsObject(boss, COL_BOSS, COL_FLOOR | COL_WALL | COL_PLAYER | COL_TRIGGER_PLAYER | COL_ENEMY);
         
@@ -144,24 +142,24 @@ public:
         //HUD
         
 		GLuint teste = Loader::LoadTexture("res/GUI/barra_energia.png");
-		GUITextures.emplace_back(GUITexture(teste, vec2(-0.40, 0.77), vec2(450.0 / 1280.0, 28.0 / 720.0)));
+		GUITextures.emplace_back(GUITexture(teste, glm::vec2(-0.40, 0.77), glm::vec2(450.0 / 1280.0, 28.0 / 720.0)));
 
 		GLuint teste2 = Loader::LoadTexture("res/GUI/Gui_Player.png");
-		GUITextures.emplace_back(GUITexture(teste2, vec2(BARRAX, 0.77), vec2(620.0 / 1280.0, 168.0 / 720.0)));
+		GUITextures.emplace_back(GUITexture(teste2, glm::vec2(BARRAX, 0.77), glm::vec2(620.0 / 1280.0, 168.0 / 720.0)));
 
 		GLuint teste3 = Loader::LoadTexture("res/GUI/barra_energia_boss.png");
-		GUITextures.emplace_back(GUITexture(teste3, vec2(0, -0.88), vec2(682.0 / 1280.0, 26.0 / 720.0)));
+		GUITextures.emplace_back(GUITexture(teste3, glm::vec2(0, -0.88), glm::vec2(682.0 / 1280.0, 26.0 / 720.0)));
 
 		GLuint teste4 = Loader::LoadTexture("res/GUI/Gui_Boss.png");
-		GUITextures.emplace_back(GUITexture(teste4, vec2(0, -0.88), vec2(720.0 / 1280.0, 48.0 / 720.0)));
+		GUITextures.emplace_back(GUITexture(teste4, glm::vec2(0, -0.88), glm::vec2(720.0 / 1280.0, 48.0 / 720.0)));
         
-		bossMusic = make_unique<AudioSource>("res/music/boss.wav", true, false);
+		bossMusic = std::make_unique<AudioSource>("res/music/boss.wav", true, false);
 		bossMusic->Play();
     };
     
-	~BossState() {}
+	~BossState() = default;
     
-    void Update(float dt) {
+    void Update(float dt) override {
         float delta = dt;
         for (int i = gameObjects.size()-1; i >= 0; i--){
             if (gameObjects[i]->Remove() == true) {
@@ -174,8 +172,8 @@ public:
                 //                delete obj; // deleta
             }
         }
-        for (unsigned int i = 0; i < gameObjects.size(); i++) {
-            gameObjects[i]->Update(dt);
+        for (auto & gameObject : gameObjects) {
+            gameObject->Update(dt);
         }
 
 		if (boss->morto) {
@@ -209,7 +207,7 @@ public:
         }
         
         if (InputManager::GetInstance().KeyPress(SDLK_p)) {
-            cout << player->entity.position.x <<" " << player->entity.position.y << " " << player->entity.position.z << endl;
+            std::cout << player->entity.position.x <<" " << player->entity.position.y << " " << player->entity.position.z << std::endl;
         }
         
         //        glm::vec3 newPos = glm::vec3(player->entity.position.x, player->entity.position.y + 10, player->entity.position.z + 7);
@@ -239,19 +237,19 @@ public:
     };
     
     void UpdateHP(){
-		GUITextures[0].scale = vec2((player->GetHP() <= 0) ? 0 : (float)(player->GetHP()) / (float)(player->GetMaxHP()) * (450.0 / 1280.0), 28.0 / 720.0);
-		GUITextures[0].position = vec2(-0.40 - ((450.0 / 1280.0)*(1 - ((float)(player->GetHP()) / (float)(player->GetMaxHP())))), 0.77);
+		GUITextures[0].scale = glm::vec2((player->GetHP() <= 0) ? 0 : (float)(player->GetHP()) / (float)(player->GetMaxHP()) * (450.0 / 1280.0), 28.0 / 720.0);
+		GUITextures[0].position = glm::vec2(-0.40 - ((450.0 / 1280.0)*(1 - ((float)(player->GetHP()) / (float)(player->GetMaxHP())))), 0.77);
 
-		GUITextures[2].scale = vec2((boss->GetHP() <= 0) ? 0 : (float)(boss->GetHP()) / (float)(boss->GetMaxHP()) * (682.0 / 1280.0), 26.0 / 720.0);
-		GUITextures[2].position = vec2( ((682.0 / 1280.0)*(1 - ((float)(boss->GetHP()) / (float)(boss->GetMaxHP())))), -0.88);
+		GUITextures[2].scale = glm::vec2((boss->GetHP() <= 0) ? 0 : (float)(boss->GetHP()) / (float)(boss->GetMaxHP()) * (682.0 / 1280.0), 26.0 / 720.0);
+		GUITextures[2].position = glm::vec2( ((682.0 / 1280.0)*(1 - ((float)(boss->GetHP()) / (float)(boss->GetMaxHP())))), -0.88);
 
     }
     
-    void InstantiateEnemy(vec3 pos){
-        Enemy *inimigo = new Enemy(100, PhysicsShape::Box, btVector3(0,0,0), new Entity(Loader::LoadModel("res/Models/pet-01.dae"), pos, glm::vec3(-90, 0, 0), vec3(1, 1, 1)*4.0f, "IdleRight", true));
+    void InstantiateEnemy(glm::vec3 pos){
+        Enemy *inimigo = new Enemy(100, PhysicsShape::Box, btVector3(0,0,0), new Entity(Loader::LoadModel("res/Models/pet-01.dae"), pos, glm::vec3(-90, 0, 0), glm::vec3(1, 1, 1)*4.0f, "IdleRight", true));
         phyWorld.addPhysicsObject(inimigo, COL_ENEMY, COL_FLOOR | COL_WALL | COL_PLAYER);
         AddGameObject(inimigo);
-        Entity* box = new Entity(Loader::LoadModel("res/boss/cube.obj"), glm::vec3(0, 10, 40), glm::vec3(0, 0, 0), vec3(5,4,5), "", true);
+        Entity* box = new Entity(Loader::LoadModel("res/boss/cube.obj"), glm::vec3(0, 10, 40), glm::vec3(0, 0, 0), glm::vec3(5,4,5), "", true);
         Hitbox* enemyHitbox = new Hitbox(btVector3(0,10,40), btVector3(0,0,0), btVector3(5,4,5), box);
         enemyHitbox->owner = inimigo;
         phyWorld.addPhysicsObject(enemyHitbox, COL_ENEMY, COL_PLAYER);
@@ -266,7 +264,7 @@ public:
         ownerPos.setY(ownerPos.getY()+20);
 		ownerPos.setZ(ownerPos.getZ() - 5);
         
-        PhysicsObject *projectile = new PhysicsObject(10, PhysicsShape::Box, btVector3(0,0,0), new Entity(Loader::LoadModel("res/boss/cube.dae"), Maths::bulletToGlm(Maths::glmToBullet(boss->getForwardVector()) * 40.0f + ownerPos), glm::vec3(0, 0, 0), vec3(1, 1, 1) * 5.0f, "", true));
+        PhysicsObject *projectile = new PhysicsObject(10, PhysicsShape::Box, btVector3(0,0,0), new Entity(Loader::LoadModel("res/boss/cube.dae"), Maths::bulletToGlm(Maths::glmToBullet(boss->getForwardVector()) * 40.0f + ownerPos), glm::vec3(0, 0, 0), glm::vec3(1, 1, 1) * 5.0f, "", true));
         projectile->type = "Projectile";
         phyWorld.addPhysicsObject(projectile, COL_ENEMY, COL_FLOOR | COL_WALL | COL_PLAYER | COL_TRIGGER_PLAYER | COL_BOSS);
         AddGameObject(projectile);
@@ -276,10 +274,10 @@ public:
         projectile->applyForce((player->getWorldPosition() - ownerPos).normalized() * 1000.0f);
     }
     
-    void Render() {
+    void Render() override {
         
-        for (unsigned int i = 0; i < gameObjects.size(); i++) {
-            gameObjects[i]->Render();
+        for (auto & gameObject : gameObjects) {
+            gameObject->Render();
         }
         
         sfb.renderSceneOnBuffer();

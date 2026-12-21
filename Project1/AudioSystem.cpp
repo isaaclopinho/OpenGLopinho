@@ -11,8 +11,8 @@ void AudioSystem::Init() {
 	Mix_OpenAudio(MIX_DEFAULT_FREQUENCY, MIX_DEFAULT_FORMAT, MIX_DEFAULT_CHANNELS, 1024);
 
 	// Initialize OpenAL
-	device = alcOpenDevice(NULL);
-	context = alcCreateContext(device, NULL);
+	device = alcOpenDevice(nullptr);
+	context = alcCreateContext(device, nullptr);
 	alcMakeContextCurrent(context);
 	
 	// Initialize Listener
@@ -22,7 +22,7 @@ void AudioSystem::Init() {
 }
 
 void AudioSystem::Shutdown() {
-	alcMakeContextCurrent(NULL);
+	alcMakeContextCurrent(nullptr);
 	if (context)
 		alcDestroyContext(context);
 	if (device)

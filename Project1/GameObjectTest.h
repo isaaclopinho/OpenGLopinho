@@ -7,6 +7,6 @@ public:
 	bool animated = false;
 	GameObjectTest(Entity entity);
 	~GameObjectTest();
-	void Update(float dt);
-	void Render();
+	void Update(float dt) override;
+	void Render() override;
 };

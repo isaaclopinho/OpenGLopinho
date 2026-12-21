@@ -9,14 +9,14 @@ class ShadowMapEntityRenderer
 {
 public:
 
-	mat4 projectionViewMatrix;
+	glm::mat4 projectionViewMatrix;
 	ShadowShader * shader;
 
-	void render( vector<Entity*> entities);
+	void render( std::vector<Entity*> entities);
 	void bindAttributes();
 	void unbindAttributes();
 	void prepareInstance(Entity * entity);
-	ShadowMapEntityRenderer(mat4 projectionViewMatrix);
+	ShadowMapEntityRenderer(glm::mat4 projectionViewMatrix);
 	~ShadowMapEntityRenderer();
 };
 

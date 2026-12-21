@@ -28,5 +28,4 @@ ContrastShader::ContrastShader() : ShaderProgram("shaders//contrast.vs", "shader
 
 
 ContrastShader::~ContrastShader()
-{
-}
+= default;
